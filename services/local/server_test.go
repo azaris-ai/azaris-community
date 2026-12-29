@@ -40,7 +40,7 @@ func newHarness(t *testing.T, cfg config, b backend) *harness {
 	}
 	cfg.Port = ln.Addr().(*net.TCPAddr).Port
 	if cfg.WebDir == "" {
-		cfg.WebDir = t.TempDir()
+		cfg.WebDir = tempDir(t)
 	}
 	s := newServer(cfg, b)
 	ts := httptest.NewUnstartedServer(owner(s))
@@ -245,7 +245,7 @@ func TestHostAndOriginChecks(t *testing.T) {
 }
 
 func TestNonLoopbackPeerRejected(t *testing.T) {
-	s := newServer(config{Port: 3210, WebDir: t.TempDir()}, replayBackend{})
+	s := newServer(config{Port: 3210, WebDir: tempDir(t)}, replayBackend{})
 	req := httptest.NewRequest(http.MethodGet, "/api/status", nil)
 	req.Host = "127.0.0.1:3210"
 	req.RemoteAddr = "192.168.1.20:5555"
@@ -259,7 +259,7 @@ func TestNonLoopbackPeerRejected(t *testing.T) {
 // ---------- static ----------
 
 func TestStaticServing(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	must := func(err error) {
 		if err != nil {
 			t.Fatal(err)
@@ -269,7 +269,7 @@ func TestStaticServing(t *testing.T) {
 	must(os.WriteFile(filepath.Join(dir, "index.html"), []byte("<!doctype html><title>app</title>"), 0o644))
 	must(os.WriteFile(filepath.Join(dir, "assets", "app.js"), []byte("console.log(1)"), 0o644))
 	must(os.WriteFile(filepath.Join(dir, ".env"), []byte("SECRET=1"), 0o644))
-	outside := filepath.Join(t.TempDir(), "outside.txt")
+	outside := filepath.Join(tempDir(t), "outside.txt")
 	must(os.WriteFile(outside, []byte("outside"), 0o644))
 	must(os.Symlink(outside, filepath.Join(dir, "link.txt")))
 
@@ -312,7 +312,7 @@ func TestStaticServing(t *testing.T) {
 }
 
 func TestStaticMissingBuild(t *testing.T) {
-	h := newHarness(t, config{WebDir: filepath.Join(t.TempDir(), "nope")}, replayBackend{})
+	h := newHarness(t, config{WebDir: filepath.Join(tempDir(t), "nope")}, replayBackend{})
 	resp, err := http.Get(h.ts.URL + "/")
 	if err != nil {
 		t.Fatal(err)

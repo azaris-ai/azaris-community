@@ -30,7 +30,7 @@ func (h *harness) api(path, method string, v any) *http.Response {
 	return resp
 }
 func TestManagedProfile(t *testing.T) {
-	home := t.TempDir()
+	home := tempDir(t)
 	restarts, saves := 0, 0
 	h := newHarness(t, config{}, replayBackend{})
 	h.srv.workspace.files = newProfileStore(home, "managed", func() error { restarts++; return nil })
@@ -85,7 +85,7 @@ func TestManagedProfile(t *testing.T) {
 }
 
 func TestProfileHistory(t *testing.T) {
-	home := t.TempDir()
+	home := tempDir(t)
 	h := newHarness(t, config{}, replayBackend{})
 	h.srv.workspace.files = newProfileStore(home, "managed", nil)
 	if err := os.WriteFile(filepath.Join(home, "SOUL.md"), []byte("original"), 0600); err != nil {
@@ -180,7 +180,7 @@ func TestProfileHistory(t *testing.T) {
 }
 
 func TestProfileHistoryPrunes(t *testing.T) {
-	p := newProfileStore(t.TempDir(), "managed", nil)
+	p := newProfileStore(tempDir(t), "managed", nil)
 	for i := range historyLimit + 5 {
 		if err := p.record("SOUL.md", fmt.Sprint("v", i), "you"); err != nil {
 			t.Fatal(err)
@@ -326,7 +326,7 @@ func TestTransferReadsOneChosenSection(t *testing.T) {
 		h.srv.workspace.files = newProfileStore("", mode, nil)
 		check("file=SOUL.md", "GET", 403, "")
 	}
-	home := t.TempDir()
+	home := tempDir(t)
 	h.srv.workspace.files = newProfileStore(home, "managed", nil)
 	check("file=HERMES.md", "GET", 200, "")
 	for _, file := range []string{"SOUL.md", "HERMES.md", "MEMORY.md"} {
@@ -352,7 +352,7 @@ func TestTransferReadsOneChosenSection(t *testing.T) {
 }
 
 func TestProfileListsWhatTheAgentHas(t *testing.T) {
-	home := t.TempDir()
+	home := tempDir(t)
 	h := newHarness(t, config{}, replayBackend{})
 	h.srv.workspace.files = newProfileStore(home, "managed", nil)
 	os.MkdirAll(filepath.Join(home, "memories"), 0700)
@@ -383,7 +383,7 @@ func TestProfileListsWhatTheAgentHas(t *testing.T) {
 // Azaris keeps its own part of SOUL.md, and the blank lines around the
 // owner's are lost. That is nobody's edit.
 func TestSoulEditStaysTheOwners(t *testing.T) {
-	home := t.TempDir()
+	home := tempDir(t)
 	h := newHarness(t, config{}, replayBackend{})
 	os.WriteFile(filepath.Join(home, "SOUL.md"), []byte(joinSoul(soulStartPrefix+" -->\nAtlas\n"+soulEnd, "Be brief.")), 0600)
 	start := func() *profileStore {
@@ -414,7 +414,7 @@ func TestSoulEditStaysTheOwners(t *testing.T) {
 }
 
 func TestOwnerCanTakeBackWhatTheAgentNoted(t *testing.T) {
-	home := t.TempDir()
+	home := tempDir(t)
 	h := newHarness(t, config{}, replayBackend{})
 	files := newProfileStore(home, "managed", nil)
 	h.srv.workspace.files = files

@@ -28,9 +28,9 @@ func TestPlanWindowsGetOurNames(t *testing.T) {
 }
 
 func TestLimitsOfEveryPlanOfAnAgent(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	login := m.plans.grok
-	bin := t.TempDir()
+	bin := tempDir(t)
 	write := func(name, body string) string {
 		path := filepath.Join(bin, name)
 		os.WriteFile(path, []byte("#!/bin/sh\n"+body), 0o700)

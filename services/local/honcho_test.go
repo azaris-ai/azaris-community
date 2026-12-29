@@ -25,7 +25,7 @@ func (f memoryTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 func TestLocalProfileIsolatedAndPersistent(t *testing.T) {
 	secret := strings.Repeat("a", 64)
 	t.Setenv("AZARIS_LOCAL_HONCHO_SECRET", secret)
-	dir := t.TempDir()
+	dir := tempDir(t)
 	first := newTestManaged(t, dir, nil)
 	id := first.memory.id
 	first.Shutdown()
@@ -33,7 +33,7 @@ func TestLocalProfileIsolatedAndPersistent(t *testing.T) {
 	if m.settings.GatewayKey != first.settings.GatewayKey {
 		t.Fatal("a chat that the restart cut off can't be let go with another key")
 	}
-	if m.memory.id != id || newTestManaged(t, t.TempDir(), nil).memory.id == id {
+	if m.memory.id != id || newTestManaged(t, tempDir(t), nil).memory.id == id {
 		t.Fatal("memory identity did not follow profile")
 	}
 	data, err := os.ReadFile(filepath.Join(m.hermesHome, "config.yaml"))
@@ -101,7 +101,7 @@ func TestLocalRecallAndCapture(t *testing.T) {
 		return 500, ""
 	})
 	model := &recordingModel{}
-	docs := newDocumentStore(t.TempDir())
+	docs := newDocumentStore(tempDir(t))
 	defer docs.close()
 	docUploadID(t, docs, "menu.md", "reference", []byte("Breakfast options include oatmeal."))
 	docUploadID(t, docs, "garden.md", "reference", []byte("Spinach cultivation details."))
@@ -131,7 +131,7 @@ func (failedTurn) Reply(context.Context, string, string, func(string) error) eve
 
 func TestClearLocalMemory(t *testing.T) {
 	t.Setenv("AZARIS_LOCAL_HONCHO_SECRET", strings.Repeat("c", 64))
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	old := m.memory.id
 	root := "/v3/workspaces/" + old
 	sessionRemoved, workspaceRemoved := false, false
@@ -160,7 +160,7 @@ func TestClearLocalMemory(t *testing.T) {
 
 func TestLearnedFactsListAndForget(t *testing.T) {
 	t.Setenv("AZARIS_LOCAL_HONCHO_SECRET", strings.Repeat("c", 64))
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	root, forgotten := "/v3/workspaces/"+m.memory.id, ""
 	m.memory.client.Transport = memoryTransport(func(r *http.Request) (int, string) {
 		switch {

@@ -59,7 +59,7 @@ func (r replies) backend() scripted {
 
 func TestAGoalRunsUntilItIsDone(t *testing.T) {
 	r := replies{make(chan string, 9), make(chan [2]string, 9)}
-	s := chatServer(t, t.TempDir(), r.backend())
+	s := chatServer(t, tempDir(t), r.backend())
 	send(t, s, "", sid1, "Edit every clip", map[string]any{"goal": true, "goalTurns": 3})
 	if first := <-r.heard; first[0] != "Edit every clip" || !strings.Contains(first[1], "Edit every clip") || !strings.Contains(first[1], "3 of 3") {
 		t.Fatalf("first turn: %+v", first)
@@ -99,7 +99,7 @@ func TestAGoalRunsUntilItIsDone(t *testing.T) {
 
 func TestAGoalStops(t *testing.T) {
 	r := replies{make(chan string, 9), make(chan [2]string, 9)}
-	s := chatServer(t, t.TempDir(), r.backend())
+	s := chatServer(t, tempDir(t), r.backend())
 	goal := func(text string, turns int) {
 		send(t, s, "", sid1, text, map[string]any{"goal": true, "goalTurns": turns})
 		<-r.heard
@@ -152,7 +152,7 @@ func TestAGoalStops(t *testing.T) {
 }
 
 func TestAGoalSurvivesARestart(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	r := replies{make(chan string, 9), make(chan [2]string, 9)}
 	s := chatServer(t, dir, r.backend())
 	send(t, s, "", sid1, "Long work", map[string]any{"goal": true})
@@ -406,7 +406,7 @@ func TestThoughtsAndTheSummaryOfALongChatShowAsTheyHappen(t *testing.T) {
 
 func TestARoutinesWorkOrderNamesTheRoutine(t *testing.T) {
 	r := replies{make(chan string, 1), make(chan [2]string, 1)}
-	s := chatServer(t, t.TempDir(), r.backend())
+	s := chatServer(t, tempDir(t), r.backend())
 	chat := ""
 	ctx := context.WithValue(t.Context(), chatNoteKey{}, func(id string) { chat = id })
 	r.lines <- "Nothing new."

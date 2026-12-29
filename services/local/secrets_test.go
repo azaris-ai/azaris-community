@@ -14,7 +14,7 @@ import (
 // sealed turns encryption on for one test.
 func sealed(t *testing.T, dataDir string) (keyDir string) {
 	t.Helper()
-	keyDir = t.TempDir()
+	keyDir = tempDir(t)
 	t.Cleanup(func() { secretsSeal = nil })
 	if err := openSecrets(keyDir, dataDir); err != nil || secretsSeal == nil {
 		t.Fatal(err)
@@ -36,7 +36,7 @@ func diskText(t *testing.T, dir string) string {
 }
 
 func TestSecretsAreSealed(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	state := filepath.Join(dir, managedStateDir)
 	second := filepath.Join(dir, "agents", "0123", managedStateDir)
 	old := map[string]string{
@@ -99,14 +99,14 @@ func TestSecretsAreSealed(t *testing.T) {
 	if got, _ := os.ReadFile(path); string(got) != "new-key" {
 		t.Fatalf("%q", got)
 	}
-	env["AZARIS_KEY_DIR"] = t.TempDir()
+	env["AZARIS_KEY_DIR"] = tempDir(t)
 	if err := unsealAll(func(name string) string { return env[name] }); err == nil {
 		t.Fatal("it made a key to unseal with")
 	}
 }
 
 func TestALostKeyKeepsNothingClosed(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	path := filepath.Join(dir, managedStateDir, appsFile)
 	os.MkdirAll(filepath.Dir(path), 0o700)
 	first := sealed(t, dir)
@@ -142,7 +142,7 @@ func TestALostKeyKeepsNothingClosed(t *testing.T) {
 
 // Without the key it should have, it starts, reads what is there and saves nothing.
 func TestNoKeyMeansNoPlainKeys(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	state := filepath.Join(dir, managedStateDir)
 	os.MkdirAll(state, 0o700)
 	plain, locked := filepath.Join(state, managedSettings), filepath.Join(state, appsFile)
@@ -181,7 +181,7 @@ func TestNoKeyMeansNoPlainKeys(t *testing.T) {
 }
 
 func TestPlanSignInsAreOnDiskSealedOnly(t *testing.T) {
-	dir, live := t.TempDir(), filepath.Join(t.TempDir(), "plans")
+	dir, live := tempDir(t), filepath.Join(tempDir(t), "plans")
 	old := filepath.Join(dir, plansDir)
 	put := func(path, text string) {
 		t.Helper()

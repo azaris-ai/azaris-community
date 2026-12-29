@@ -234,9 +234,9 @@ func TestNewKeyStartsANewSession(t *testing.T) {
 
 // An app from a newer release stays in the file and breaks nothing.
 func TestUnknownAppsAreKept(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	os.WriteFile(filepath.Join(dir, appsFile), []byte(`{"version":1,"accounts":[{"id":"next_year","app":"next_year","values":{"token":"t"}},{"id":"samsara","app":"samsara","values":{"api_token":"x"}}]}`), 0o600)
-	s := chatServer(t, t.TempDir(), quiet())
+	s := chatServer(t, tempDir(t), quiet())
 	h := s.agents.apps
 	if err := h.open(dir); err != nil {
 		t.Fatal(err)

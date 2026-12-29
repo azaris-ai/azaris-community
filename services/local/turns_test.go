@@ -93,7 +93,7 @@ func TestAnswersReachTheGateway(t *testing.T) {
 
 // Settings may change while the agent works. They take effect when it rests.
 func TestSettingsWaitForTheAgentToFinish(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	save := func(model string) (int, map[string]any) {
 		return setupReq(t, m, http.MethodPost, `{"provider":"openai","model":"`+model+`","apiKey":"`+testKey+`"}`)
 	}
@@ -125,7 +125,7 @@ func TestSettingsWaitForTheAgentToFinish(t *testing.T) {
 }
 
 func TestDeletingABusyAgent(t *testing.T) {
-	s := chatServer(t, t.TempDir(), held(make(chan string)))
+	s := chatServer(t, tempDir(t), held(make(chan string)))
 	s.agents.alone = false
 	other := newAgent2(t, s, "Busy")
 	send(t, s, other, sid1, "one")
@@ -172,7 +172,7 @@ func TestAnApprovalSurvivesARestart(t *testing.T) {
 	}))
 	defer upstream.Close()
 	base, _ := url.Parse(upstream.URL)
-	dir := t.TempDir()
+	dir := tempDir(t)
 	backend := newHermesBackend(config{HermesBase: base, HermesKey: "fixture"})
 	needsYou := func(s *server) func() bool {
 		return func() bool { return openChat(t, s, "", sid1).Chat.NeedsYou }
@@ -206,7 +206,7 @@ func TestARefusedDeletionChangesNothing(t *testing.T) {
 	letGo := make(chan struct{})
 	stop := sync.OnceFunc(func() { close(letGo) })
 	defer stop()
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		emit("Reply to " + prompt)
 		if prompt == "one" {
 			<-letGo // slow to stop

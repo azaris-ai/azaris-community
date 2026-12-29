@@ -14,7 +14,7 @@ func TestPlanCallsAreAddedUpFromAnAgentsRecords(t *testing.T) {
 	if err != nil {
 		t.Skip("no python3")
 	}
-	db, now := filepath.Join(t.TempDir(), "state.db"), time.Now().Unix()
+	db, now := filepath.Join(tempDir(t), "state.db"), time.Now().Unix()
 	read := func() (calls []planCalls) {
 		t.Helper()
 		out, err := exec.Command(python, "-I", "-c", planCallsScript, db, fmt.Sprint(now-1000), "azaris-chatgpt=chatgpt,openai-codex=chatgpt,xai-oauth=supergrok").Output()

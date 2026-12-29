@@ -56,7 +56,7 @@ func liveServer(t *testing.T, dir string) *server {
 
 // Everything a feature registers is private unless it says otherwise.
 func TestEveryRouteNeedsSignIn(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	open := map[string]bool{"/api/hello": true, "/api/session": true,
 		// The app proves itself another way: see TestOnlyTheAppReachesTheMac.
 		macLinkPath: true, macAnswerPath: true, macFilePath: true}
@@ -101,7 +101,7 @@ func code(t *testing.T, link string) string {
 }
 
 func TestSignInLinkWorksOnce(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := liveServer(t, dir)
 	env := func(k string) string { return map[string]string{"AZARIS_MANAGED_DIR": dir, "PORT": "3210"}[k] }
 	var out strings.Builder
@@ -143,7 +143,7 @@ func TestSignInLinkWorksOnce(t *testing.T) {
 }
 
 func TestSignInCodesExpireAndGuessingIsLimited(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := liveServer(t, dir)
 	link, err := s.sessions.link(-time.Second)
 	if err != nil {
@@ -174,7 +174,7 @@ func TestSignInCodesExpireAndGuessingIsLimited(t *testing.T) {
 // A full disk still has room for an empty file, and none for a session. The
 // owner may have to get in to make room.
 func TestSignInWorksWithoutRoom(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := liveServer(t, dir)
 	dir = filepath.Join(dir, managedStateDir)
 	link, err := s.sessions.link(time.Minute)

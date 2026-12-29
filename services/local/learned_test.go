@@ -131,7 +131,7 @@ func (f *fakeHoncho) serve(w http.ResponseWriter, r *http.Request) {
 
 func learningServer(t *testing.T, f *fakeHoncho, b backend) *server {
 	t.Helper()
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := chatServer(t, dir, b)
 	s.agents.owner.info.Name = "Sam"
 	if err := s.agents.learned.open(f.URL, dir, dir); err != nil {
@@ -390,7 +390,7 @@ func TestLearnedToolsNeedTheMemory(t *testing.T) {
 		}
 		return out
 	}
-	without := names(chatServer(t, t.TempDir(), quietly("")))
+	without := names(chatServer(t, tempDir(t), quietly("")))
 	with := names(learningServer(t, newFakeHoncho(t), quietly("")))
 	if len(with) != len(without)+3 || slices.Contains(with, recallTool) || slices.Contains(without, "search_long_term_memory") {
 		t.Fatal(without, with)
@@ -411,7 +411,7 @@ func TestReadFacts(t *testing.T) {
 }
 
 func TestMemoryKeyIsShared(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	key, err := memoryKey(dir)
 	again, _ := memoryKey(dir)
 	info, _ := os.Stat(filepath.Join(dir, "key"))

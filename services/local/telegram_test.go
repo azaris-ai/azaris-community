@@ -139,7 +139,7 @@ func telegramRequest(t *testing.T, b *telegramBot, code int, body string) telegr
 
 func TestTelegramOwnerAndDelivery(t *testing.T) {
 	ctx := context.Background()
-	dir := t.TempDir()
+	dir := tempDir(t)
 	f := newFakeTelegram(t)
 	client := f.client()
 	agent := &testAgent{}
@@ -202,7 +202,7 @@ func TestTelegramOwnerAndDelivery(t *testing.T) {
 // pairedTelegram is a bot whose owner is 42, saved the way older versions did.
 func pairedTelegram(t *testing.T, f *fakeTelegram, agent channelAgent) *telegramBot {
 	t.Helper()
-	dir := t.TempDir()
+	dir := tempDir(t)
 	os.Mkdir(filepath.Join(dir, managedStateDir), 0700)
 	old := fmt.Sprintf(`{"token":%q,"username":"MockBot","owner":42,"offset":1,"pairingID":%q,"pairedAt":1}`, f.token, strings.Repeat("a", 32))
 	if err := os.WriteFile(filepath.Join(dir, managedStateDir, "telegram.json"), []byte(old), 0600); err != nil {
@@ -315,7 +315,7 @@ func TestTelegramFilesAndButtons(t *testing.T) {
 func TestTelegramReadOnlyAndRedaction(t *testing.T) {
 	token := "123456:" + strings.Repeat("y", 35)
 	payload := `{"action":"configure","token":"` + token + `"}`
-	for _, dir := range []string{"", t.TempDir()} {
+	for _, dir := range []string{"", tempDir(t)} {
 		calls := 0
 		client := &http.Client{Transport: telegramTransport(func(r *http.Request) (*http.Response, error) {
 			calls++
@@ -335,7 +335,7 @@ func TestTelegramReadOnlyAndRedaction(t *testing.T) {
 }
 
 func TestTelegramRejectsUnsafeSavedState(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	ctx := context.Background()
 	b := newTelegram(ctx, dir, nil)
 	if b.client.Transport.(*http.Transport).Proxy != nil || b.client.CheckRedirect(nil, nil) != http.ErrUseLastResponse {

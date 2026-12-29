@@ -23,7 +23,7 @@ func connectionChange(t *testing.T, m *managedRuntime, body string, want int) ma
 }
 
 func TestSavedConnectionsAndNoFallback(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	m := newTestManaged(t, dir, nil)
 	connectionChange(t, m, `{"provider":"openai","model":"first","apiKey":"fixture-key-first"}`, 200)
 	waitConnected(t, m)
@@ -77,7 +77,7 @@ func TestSavedConnectionsAndNoFallback(t *testing.T) {
 
 func TestCustomEndpointCannotInheritKey(t *testing.T) {
 	t.Setenv("AZARIS_CUSTOM_BASE_URL", "https://first.example.com/v1")
-	dir := t.TempDir()
+	dir := tempDir(t)
 	m := newTestManaged(t, dir, nil)
 	connectionChange(t, m, `{"provider":"openai","apiKey":"fixture-key-openai"}`, 200)
 	connectionChange(t, m, `{"provider":"custom","model":"model","apiKey":"fixture-key-private"}`, 200)
@@ -104,7 +104,7 @@ func TestCustomEndpointCannotInheritKey(t *testing.T) {
 func TestPlanActivation(t *testing.T) {
 	for _, p := range planProviders {
 		t.Run(p.ID, func(t *testing.T) {
-			m := newTestManaged(t, t.TempDir(), nil)
+			m := newTestManaged(t, tempDir(t), nil)
 			request := fmt.Sprintf(`{"provider":%q,"model":%q}`, p.ID, p.Model)
 			connectionChange(t, m, request, 409)
 			connectionChange(t, m, fmt.Sprintf(`{"provider":%q,"apiKey":"fixture-key-no"}`, p.ID), 400)

@@ -36,7 +36,7 @@ func upload(t *testing.T, s *server, name string, data []byte, status int) chatF
 }
 
 func TestChatFilesAreServedSafely(t *testing.T) {
-	s := chatServer(t, t.TempDir(), replayBackend{})
+	s := chatServer(t, tempDir(t), replayBackend{})
 	picture := []byte("\x89PNG\r\n\x1a\n0000")
 	for _, c := range []struct {
 		name, data string
@@ -82,7 +82,7 @@ func TestChatFilesAreServedSafely(t *testing.T) {
 func TestAttachmentsReachTheAgent(t *testing.T) {
 	var prompt, instructions string
 	var images []string
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, p string, a *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, p string, a *activityStream, emit func(string) error) event {
 		prompt, images, instructions = p, a.images, a.instructions
 		emit("ok")
 		return evDone
@@ -140,9 +140,9 @@ func TestMediaFilter(t *testing.T) {
 }
 
 func TestAgentFilesStayInItsFolder(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	home := filepath.Join(dir, "hermes")
-	outside := filepath.Join(t.TempDir(), "outside.txt")
+	outside := filepath.Join(tempDir(t), "outside.txt")
 	os.MkdirAll(filepath.Join(home, ".ssh"), 0o700)
 	for _, path := range []string{"report.txt", "config.yaml", "auth.json", "state.db", ".ssh/key"} {
 		os.WriteFile(filepath.Join(home, path), []byte("data"), 0o600)
@@ -169,7 +169,7 @@ func TestAgentFilesStayInItsFolder(t *testing.T) {
 
 // The agent is told to end its reply with the file, then the suggestions.
 func TestAFileAtTheEndOfAReplyIsKept(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	home := filepath.Join(dir, "hermes")
 	os.MkdirAll(home, 0o700)
 	report := filepath.Join(home, "report.pdf")
@@ -216,7 +216,7 @@ func TestAFileAtTheEndOfAReplyIsKept(t *testing.T) {
 			defer upstream.Close()
 			base, _ := url.Parse(upstream.URL)
 			started := &managedSettingsFile{Provider: "openai", Model: "gpt-5"}
-			s := chatServer(t, t.TempDir(), &managedRuntime{hermesHome: home, settings: started, live: started,
+			s := chatServer(t, tempDir(t), &managedRuntime{hermesHome: home, settings: started, live: started,
 				backend: newHermesBackend(config{HermesBase: base, HermesKey: "fixture"}), proc: &managedProc{done: make(chan struct{})}, closed: true})
 			m := say(t, s, sid1, "Make the report")
 			if (m.Error != nil) != (name == "cut off") || m.Text != c.text || len(m.Files) != c.files || c.files > 0 && m.Files[0].Name != "report.pdf" {

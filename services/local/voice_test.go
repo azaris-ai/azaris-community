@@ -196,7 +196,7 @@ func TestVoiceDownload(t *testing.T) {
 		http.ServeContent(w, r, "", time.Time{}, strings.NewReader(body))
 	}))
 	defer source.Close()
-	dir := t.TempDir()
+	dir := tempDir(t)
 	os.MkdirAll(filepath.Join(dir, "hear-an-older-one"), 0o755)
 	s := voiceServer(t, dir, smallModels(source.URL, files))
 	if _, err := os.Stat(filepath.Join(dir, "hear-an-older-one")); err == nil {
@@ -230,7 +230,7 @@ func TestVoiceDownload(t *testing.T) {
 func TestVoiceDownloadFails(t *testing.T) {
 	source := httptest.NewServer(http.NotFoundHandler())
 	models := smallModels(source.URL, map[string]string{"model.onnx": "x"})
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := voiceServer(t, dir, models)
 	agentRequest(t, s, "", "voice", map[string]string{"action": "install"}, 200, "replay")
 	if failed := waitVoice(t, s, "failed"); failed.Error == "" {
@@ -250,7 +250,7 @@ func TestVoiceDownloadFails(t *testing.T) {
 	}))
 	defer slow.Close()
 	defer close(held)
-	s = voiceServer(t, t.TempDir(), smallModels(slow.URL, map[string]string{"model.onnx": "x"}))
+	s = voiceServer(t, tempDir(t), smallModels(slow.URL, map[string]string{"model.onnx": "x"}))
 	agentRequest(t, s, "", "voice", map[string]string{"action": "install"}, 200, "replay")
 	waitVoice(t, s, "downloading")
 	agentRequest(t, s, "", "voice", map[string]string{"action": "remove"}, 200, "replay")
@@ -259,7 +259,7 @@ func TestVoiceDownloadFails(t *testing.T) {
 
 func readyVoice(t *testing.T) *server {
 	t.Helper()
-	dir := t.TempDir()
+	dir := tempDir(t)
 	models := smallModels("http://127.0.0.1:1", map[string]string{"model.onnx": "x"})
 	for _, m := range models {
 		os.MkdirAll(filepath.Join(dir, m.folder()), 0o755)
@@ -404,7 +404,7 @@ func TestOwnVoices(t *testing.T) {
 		}
 	}))
 	defer eleven.Close()
-	s := voiceServer(t, t.TempDir(), smallModels("http://127.0.0.1:1", map[string]string{"model.onnx": "x"})) // none downloaded
+	s := voiceServer(t, tempDir(t), smallModels("http://127.0.0.1:1", map[string]string{"model.onnx": "x"})) // none downloaded
 	v := s.agents.voice
 	v.elevenURL, v.elevenClient = eleven.URL, eleven.Client()
 	save := func(own map[string]any, status int) string {

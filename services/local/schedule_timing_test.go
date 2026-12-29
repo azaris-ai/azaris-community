@@ -46,7 +46,7 @@ func TestSchedulePreviewDST(t *testing.T) {
 }
 
 func TestScheduleTwiceDailyAndTelegram(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	clk := &fakeClock{t: schedT0}
 	rec := &runRecorder{}
 	s := newTestScheduler(t, dir, "managed", rec, clk)
@@ -111,7 +111,7 @@ func TestScheduleDelivery(t *testing.T) {
 	if code, _, _ := schedPost(t, replay, payload); code != 400 {
 		t.Fatalf("replay accepted delivery: %d", code)
 	}
-	s := newTestScheduler(t, t.TempDir(), "managed", &runRecorder{}, clk)
+	s := newTestScheduler(t, tempDir(t), "managed", &runRecorder{}, clk)
 	code, res, msg := schedPost(t, s, payload)
 	if code != 200 {
 		t.Fatal(msg)

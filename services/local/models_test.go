@@ -134,7 +134,7 @@ func TestPlanModels(t *testing.T) {
 		t.Error("a plan takes only its own vendor's models")
 	}
 
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	signedIn(t, m.plans)
 	connectionChange(t, m, `{"provider":"chatgpt","model":"claude-opus-5-5"}`, 400)
 	connectionChange(t, m, `{"action":"fast","provider":"chatgpt","fast":true}`, 409)
@@ -164,7 +164,7 @@ func TestPlanModels(t *testing.T) {
 }
 
 func TestAgentEffort(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	m := newTestManaged(t, dir, nil)
 	connectionChange(t, m, `{"action":"effort","provider":"openai","effort":"high"}`, 409)
 	connectionChange(t, m, `{"provider":"openai","model":"gpt-5","apiKey":"fixture-key-first"}`, 200)

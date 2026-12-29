@@ -10,7 +10,7 @@ import (
 )
 
 func TestPageFrameAddressHoldsNothingElse(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	for name, text := range map[string]string{"index.html": "the app", "page-frame.html": "empty frame", "app.js": "code"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
 			t.Fatal(err)

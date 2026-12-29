@@ -443,10 +443,10 @@ func (l *chatgptLimits) start() {
 			return
 		}
 		l.mu.Unlock()
+		l.usage.forget() // before set, or it could drop the first new reading
 		l.runMu.Lock()
 		l.set(next)
 		l.runMu.Unlock()
-		l.usage.forget()
 		if l.onChange != nil {
 			l.onChange()
 		}

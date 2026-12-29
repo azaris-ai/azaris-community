@@ -16,7 +16,7 @@ import (
 // what it was asked, and approving a code is making dir/approved.
 func fakeCodex(t *testing.T, l *chatgptLimits) (dir string) {
 	t.Helper()
-	dir = t.TempDir()
+	dir = tempDir(t)
 	l.bin = filepath.Join(dir, "codex-app-server")
 	script := `#!/bin/sh
 D='` + dir + `'
@@ -58,7 +58,7 @@ done
 }
 
 func TestChatGPTLimits(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	l := m.plans.limits
 	ask := func(method, path, body string, out any) int {
 		t.Helper()
@@ -101,7 +101,7 @@ func TestChatGPTLimits(t *testing.T) {
 	}
 
 	// Without the program, as outside Live, it isn't offered.
-	l.bin = filepath.Join(t.TempDir(), "none")
+	l.bin = filepath.Join(tempDir(t), "none")
 	signedIn(t, m.plans)
 	if got := card(); !got.Unknown || got.Offer || got.Manage != chatgptUsage {
 		t.Fatalf("%+v", got)
@@ -218,7 +218,7 @@ func TestChatGPTLimits(t *testing.T) {
 
 // Giving up while the code waits ends the program.
 func TestChatGPTLimitsCancel(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	signedIn(t, m.plans)
 	l := m.plans.limits
 	fakeCodex(t, l)

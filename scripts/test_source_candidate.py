@@ -234,16 +234,13 @@ class CandidateTests(Fixture):
             target = self.root / path
             target.parent.mkdir(exist_ok=True, parents=True)
             target.write_bytes((candidate.ROOT / path).read_bytes())
-        (self.root / "README.md").write_text(
-            "# Azaris Community\n\nThis repository is a private preview.\nExtra Private Preview note.\n",
-            encoding="utf-8",
-        )
+        readme = (self.root / "README.md").read_text(encoding="utf-8")
+        (self.root / "README.md").write_text(readme + "Extra Private Preview note.\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "private preview"):
             candidate.prepare_public_source(self.root, "demo-org/review")
+        readme = (self.root / "README.md").read_text(encoding="utf-8")
         (self.root / "README.md").write_text(
-            "# Azaris Community\n\nThis repository is a private preview.\nSee docs/history-review.md.\n",
-            encoding="utf-8",
-        )
+            readme.replace("Extra Private Preview note.", "See docs/history-review.md."), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "private review doc"):
             candidate.prepare_public_source(self.root, "demo-org/review")
 

@@ -56,7 +56,7 @@ func writing(s *server, chat string) bool {
 
 func TestQueueSteerAndStop(t *testing.T) {
 	release := make(chan string)
-	s := chatServer(t, t.TempDir(), held(release))
+	s := chatServer(t, tempDir(t), held(release))
 	first := send(t, s, "", sid1, "one")
 	send(t, s, "", sid1, "two")
 	third := send(t, s, "", sid1, "three")
@@ -104,7 +104,7 @@ func TestQueueSteerAndStop(t *testing.T) {
 }
 
 func TestARestartKeepsTheReplyTheQueueAndTheDraft(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	release := make(chan string)
 	var resumed atomic.Value
 	backend := scripted(func(ctx context.Context, _, prompt string, a *activityStream, emit func(string) error) event {
@@ -152,7 +152,7 @@ func TestARestartKeepsTheReplyTheQueueAndTheDraft(t *testing.T) {
 
 func TestResumeAfterACut(t *testing.T) {
 	var prompts []string
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		prompts = append(prompts, prompt)
 		if len(prompts) == 1 {
 			emit("Half")
@@ -295,7 +295,7 @@ func TestLiveStreamTellsTheWholeReply(t *testing.T) {
 }
 
 func TestImportOldHistory(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := chatServer(t, dir, replayBackend{})
 	id := func(n string) string { return sid1[:24] + "00000000000" + n }
 	old := map[string]any{"chats": []any{
@@ -369,7 +369,7 @@ func TestSearchAcrossAgents(t *testing.T) {
 
 func TestChannelConversationKeepsItsChat(t *testing.T) {
 	var sessions []string
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, session, prompt string, a *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, session, prompt string, a *activityStream, emit func(string) error) event {
 		sessions = append(sessions, session)
 		if !a.background || !strings.Contains(a.instructions, "WhatsApp") || strings.Contains(a.instructions, "suggestions") {
 			t.Errorf("instructions %q", a.instructions)
@@ -399,7 +399,7 @@ func TestChannelConversationKeepsItsChat(t *testing.T) {
 }
 
 func TestStoppingTheAppDoesNotAnswerAChannel(t *testing.T) {
-	s := chatServer(t, t.TempDir(), held(make(chan string)))
+	s := chatServer(t, tempDir(t), held(make(chan string)))
 	failed := make(chan error, 1)
 	go func() {
 		_, err := s.converse(context.Background(), conversation{source: "telegram", key: "1"}, "hi")
@@ -415,7 +415,7 @@ func TestStoppingTheAppDoesNotAnswerAChannel(t *testing.T) {
 // Channels and routines wait with the app's own context. When that ends, their
 // reply is unfinished: nobody stopped it.
 func TestClosingTheAppIsNotAStop(t *testing.T) {
-	s := chatServer(t, t.TempDir(), held(make(chan string)))
+	s := chatServer(t, tempDir(t), held(make(chan string)))
 	signals, sigterm := context.WithCancel(t.Context())
 	defer sigterm()
 	life := s.agents.lifetime(signals)
@@ -499,7 +499,7 @@ func TestSplitReplyKeepsCode(t *testing.T) {
 }
 
 func TestDeletingAChatRemovesItsTraces(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	var stopped atomic.Bool
 	s := chatServer(t, dir, scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 		emit("Private words")
@@ -525,7 +525,7 @@ func TestDeletingAChatRemovesItsTraces(t *testing.T) {
 }
 
 func TestAMistakeInOneReplyStaysThere(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := chatServer(t, dir, scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		emit("Hello")
 		if prompt == "bad" {
@@ -567,7 +567,7 @@ func TestErrorsExplainTheFix(t *testing.T) {
 func TestMessagesSentNowKeepTheirOrder(t *testing.T) {
 	letGo := make(chan struct{})
 	var order []string
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		order = append(order, prompt[strings.LastIndexByte(prompt, '\n')+1:])
 		emit("ok")
 		if len(order) == 1 {
@@ -595,7 +595,7 @@ func TestMessagesSentNowKeepTheirOrder(t *testing.T) {
 func TestASpokenMessage(t *testing.T) {
 	var mu sync.Mutex
 	heard := map[string]string{}
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, prompt string, a *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, prompt string, a *activityStream, emit func(string) error) event {
 		mu.Lock()
 		heard[prompt[strings.LastIndex(prompt, "\n")+1:]] = prompt + a.instructions
 		mu.Unlock()
@@ -628,7 +628,7 @@ func TestASpokenMessage(t *testing.T) {
 }
 
 func TestADeletedChatTakesNoMessages(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	letGo := make(chan struct{})
 	stop := sync.OnceFunc(func() { close(letGo) })
 	defer stop()
@@ -663,7 +663,7 @@ func TestAReplyThatCannotBeSavedIsKept(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root can write to a read-only file")
 	}
-	dir := t.TempDir()
+	dir := tempDir(t)
 	release := make(chan string)
 	backend := held(release)
 	s := chatServer(t, dir, backend)
@@ -704,7 +704,7 @@ func TestAReplyThatCannotBeSavedIsKept(t *testing.T) {
 }
 
 func TestAFirstMessageThatCannotBeSavedMayBeSentAgain(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := chatServer(t, dir, replayBackend{})
 	log := filepath.Join(dir, "chats", sid1+".jsonl")
 	os.Mkdir(log, 0o700) // nothing can be written there
@@ -721,7 +721,7 @@ func TestAFirstMessageThatCannotBeSavedMayBeSentAgain(t *testing.T) {
 
 func TestResumeWithAnotherModel(t *testing.T) {
 	var choices []turnChoice
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 		c, _ := ctx.Value(turnChoiceKey{}).(turnChoice)
 		if choices = append(choices, c); len(choices) == 1 {
 			return evError("HTTP 404: The model does not exist")

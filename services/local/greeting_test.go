@@ -30,7 +30,7 @@ func newcomer(t *testing.T, dir string, b backend) *server {
 }
 
 func TestANewAgentSpeaksFirst(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	var asked []string
 	var turns atomic.Int32
 	s := newcomer(t, dir, scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
@@ -68,7 +68,7 @@ func TestANewAgentSpeaksFirst(t *testing.T) {
 }
 
 func TestAnAgentSomeoneWroteToDoesNotGreet(t *testing.T) {
-	s := newcomer(t, t.TempDir(), scripted(func(_ context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
+	s := newcomer(t, tempDir(t), scripted(func(_ context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 		emit("Done.")
 		return evDone
 	}))
@@ -81,7 +81,7 @@ func TestAnAgentSomeoneWroteToDoesNotGreet(t *testing.T) {
 
 func TestAFailedGreetingCanBeTriedAgain(t *testing.T) {
 	var turns atomic.Int32
-	s := newcomer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := newcomer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		if turns.Add(1) == 1 {
 			return evError("no credit")
 		}
@@ -112,7 +112,7 @@ func TestAFailedGreetingCanBeTriedAgain(t *testing.T) {
 // written before this agent's own chats are locked.
 func TestALaterAgentsFailedGreetingCanBeTriedAgain(t *testing.T) {
 	var turns atomic.Int32
-	s := newcomer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := newcomer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		if turns.Add(1) == 1 {
 			return evError("no credit")
 		}
@@ -160,7 +160,7 @@ func TestALaterAgentsFailedGreetingCanBeTriedAgain(t *testing.T) {
 // place of the failed one.
 func TestAFailedGreetingIsAskedForAgain(t *testing.T) {
 	var turns atomic.Int32
-	s := newcomer(t, t.TempDir(), scripted(func(_ context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
+	s := newcomer(t, tempDir(t), scripted(func(_ context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 		if turns.Add(1) < 3 {
 			return evError("invalid api key")
 		}
@@ -188,7 +188,7 @@ func TestAFailedGreetingIsAskedForAgain(t *testing.T) {
 }
 
 func TestAnAgentInUseNeverIntroducesItself(t *testing.T) {
-	s := newcomer(t, t.TempDir(), scripted(func(_ context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
+	s := newcomer(t, tempDir(t), scripted(func(_ context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 		emit("Done.")
 		return evDone
 	}))
@@ -205,7 +205,7 @@ func TestAnAgentInUseNeverIntroducesItself(t *testing.T) {
 }
 
 func TestAGreetingCutOffByARestartStaysHidden(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := newcomer(t, dir, held(make(chan string)))
 	s.markNew()
 	welcome(t, s, "", sid1)
@@ -228,13 +228,13 @@ func TestAGreetingCutOffByARestartStaysHidden(t *testing.T) {
 // Only a workspace nobody set up yet greets. An update must not make an agent
 // introduce itself to someone who has used it for months.
 func TestOnlyANewWorkspaceGreets(t *testing.T) {
-	fresh := t.TempDir()
+	fresh := tempDir(t)
 	if s := liveServer(t, fresh); !s.isNew() {
 		t.Fatal("a new workspace should greet")
 	} else if got := request(s, "", "chats/welcome", map[string]any{"id": sid1}).Code; got != 409 || !s.isNew() {
 		t.Fatalf("without a model it must wait: %d", got)
 	}
-	old := t.TempDir()
+	old := tempDir(t)
 	os.MkdirAll(filepath.Join(old, managedStateDir), 0o700)
 	os.WriteFile(filepath.Join(old, managedStateDir, managedSettings), []byte(`{"provider":"","model":"","apiKey":"","gatewayKey":"x"}`), 0o600)
 	s := liveServer(t, old)
@@ -242,7 +242,7 @@ func TestOnlyANewWorkspaceGreets(t *testing.T) {
 		t.Fatal("an agent from before greets")
 	}
 	// Local from before kept its settings in the environment.
-	local := t.TempDir()
+	local := tempDir(t)
 	os.MkdirAll(filepath.Join(local, managedStateDir), 0o700)
 	os.WriteFile(filepath.Join(local, managedStateDir, "honcho-id"), []byte("0123456789abcdef01234567"), 0o600)
 	if firstRun(local) {
@@ -259,7 +259,7 @@ func TestOnlyANewWorkspaceGreets(t *testing.T) {
 }
 
 func TestAnAgentSavesItsJob(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := liveServer(t, dir)
 	soul := func() string {
 		raw, _ := os.ReadFile(filepath.Join(s.backend.(*managedRuntime).hermesHome, "SOUL.md"))

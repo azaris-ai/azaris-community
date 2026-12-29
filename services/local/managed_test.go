@@ -16,6 +16,26 @@ import (
 	"time"
 )
 
+// tempDir is t.TempDir for tests whose workspace can still be writing in the
+// background as they end. It tries the removal again, where t.TempDir fails.
+func tempDir(t testing.TB) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "azaris-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		err := os.RemoveAll(dir)
+		for end := time.Now().Add(5 * time.Second); err != nil && time.Now().Before(end); err = os.RemoveAll(dir) {
+			time.Sleep(20 * time.Millisecond)
+		}
+		if err != nil {
+			t.Error(err)
+		}
+	})
+	return dir
+}
+
 // The test binary doubles as a fake `hermes gateway run`: it records its argv
 // and env, then serves /health and a one-chunk chat stream on API_SERVER_PORT
 // behind API_SERVER_KEY.
@@ -198,7 +218,7 @@ const testKey = "demo-model-0000"
 
 func TestManagedUnconfigured(t *testing.T) {
 	t.Setenv("AZARIS_CUSTOM_BASE_URL", "")
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	if m.Mode() != "live" || m.Connected(context.Background()) {
 		t.Fatal("unconfigured runtime must be live and disconnected")
 	}
@@ -233,7 +253,7 @@ func TestManagedUnconfigured(t *testing.T) {
 }
 
 func TestManagedSaveRejects(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	for _, body := range []string{
 		`{"provider":"evil","model":"x","apiKey":"` + testKey + `"}`,
 		`{"provider":"openai","model":"bad model","apiKey":"` + testKey + `"}`,
@@ -275,7 +295,7 @@ func TestManagedSaveRejects(t *testing.T) {
 
 func TestManagedSaveStartsHermes(t *testing.T) {
 	mcp := &fakeMCP{servers: map[string]any{"azaris": map[string]any{"url": "http://127.0.0.1:9/mcp"}}}
-	m := newTestManaged(t, t.TempDir(), mcp.get)
+	m := newTestManaged(t, tempDir(t), mcp.get)
 
 	code, st := setupReq(t, m, http.MethodPost,
 		`{"provider":"openrouter","model":"anthropic/claude-sonnet-4.5","apiKey":"`+testKey+`"}`)
@@ -393,7 +413,7 @@ func TestManagedSaveStartsHermes(t *testing.T) {
 }
 
 func TestManagedResumesSavedSettings(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	m := newTestManaged(t, dir, nil)
 	if code, _ := setupReq(t, m, http.MethodPost, `{"provider":"openai","model":"gpt-5","apiKey":"`+testKey+`"}`); code != 200 {
 		t.Fatal(code)
@@ -412,7 +432,7 @@ func TestManagedResumesSavedSettings(t *testing.T) {
 }
 
 func TestManagedStartsByItselfOnceThereIsRoom(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	m.roomWait = 50 * time.Millisecond
 	if code, _ := setupReq(t, m, http.MethodPost, `{"provider":"openai","model":"gpt-5","apiKey":"`+testKey+`"}`); code != 200 {
 		t.Fatal(code)
@@ -440,7 +460,7 @@ func TestManagedStartsByItselfOnceThereIsRoom(t *testing.T) {
 }
 
 func TestAnUnchangedFileIsNotWritten(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	path := filepath.Join(dir, "config.yaml")
 	if err := putFile(path, []byte("a"), 0o644); err != nil {
 		t.Fatal(err)
@@ -469,7 +489,7 @@ func TestManagedMCPErrorKeepsGateway(t *testing.T) {
 		}
 		return nil, nil
 	}
-	m := newTestManaged(t, t.TempDir(), mcp)
+	m := newTestManaged(t, tempDir(t), mcp)
 	if code, _ := setupReq(t, m, http.MethodPost, `{"provider":"openai","model":"gpt-5","apiKey":"`+testKey+`"}`); code != 200 {
 		t.Fatal(code)
 	}
@@ -484,7 +504,7 @@ func TestManagedMCPErrorKeepsGateway(t *testing.T) {
 }
 
 func TestManagedCrashReportsAndRetries(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil, "AZARIS_FAKE_HERMES_EXIT=1")
+	m := newTestManaged(t, tempDir(t), nil, "AZARIS_FAKE_HERMES_EXIT=1")
 	if code, _ := setupReq(t, m, http.MethodPost, `{"provider":"openai","model":"gpt-5","apiKey":"`+testKey+`"}`); code != 200 {
 		t.Fatal(code)
 	}
@@ -503,14 +523,14 @@ func TestManagedCrashReportsAndRetries(t *testing.T) {
 }
 
 func TestManagedSaysWhenTheGatewayNeverAnswers(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	m.patience = 300 * time.Millisecond
 	taken, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(m.gatewayPort)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer taken.Close()
-	m.hermesBin = filepath.Join(t.TempDir(), "hermes")
+	m.hermesBin = filepath.Join(tempDir(t), "hermes")
 	os.WriteFile(m.hermesBin, []byte("#!/bin/sh\nexec sleep 60\n"), 0o700)
 	setupReq(t, m, http.MethodPost, `{"provider":"openai","model":"gpt-5","apiKey":"`+testKey+`"}`)
 	if state, _ := m.powerState(); state != "starting" {
@@ -540,7 +560,7 @@ func TestManagedSaysWhenTheGatewayNeverAnswers(t *testing.T) {
 }
 
 func TestManagedCrashLoopStaysFailed(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil, "AZARIS_FAKE_HERMES_EXIT=1")
+	m := newTestManaged(t, tempDir(t), nil, "AZARIS_FAKE_HERMES_EXIT=1")
 	setupReq(t, m, http.MethodPost, `{"provider":"openai","model":"gpt-5","apiKey":"`+testKey+`"}`)
 	eventually(t, "it is called trouble", func() bool { state, _ := m.powerState(); return state == "failed" })
 	for end := time.Now().Add(700 * time.Millisecond); time.Now().Before(end); time.Sleep(time.Millisecond) {

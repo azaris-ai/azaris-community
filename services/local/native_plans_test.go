@@ -14,8 +14,8 @@ import (
 func TestNativePlans(t *testing.T) {
 	for _, p := range nativeProviders {
 		t.Run(p.ID, func(t *testing.T) {
-			m := newTestManaged(t, t.TempDir(), nil)
-			cli := filepath.Join(t.TempDir(), "test-plan")
+			m := newTestManaged(t, tempDir(t), nil)
+			cli := filepath.Join(tempDir(t), "test-plan")
 			n := &nativeSession{cli: cli, provider: p.ID}
 			m.plans.native = map[string]*nativeSession{p.ID: n}
 			reply := func(val string) {

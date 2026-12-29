@@ -144,7 +144,7 @@ func (f *fakeApp) called() []string {
 // appsServer is a server whose hub talks to f instead of the internet.
 func appsTestServer(t *testing.T, f *fakeApp, b backend) (*server, string) {
 	t.Helper()
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := chatServer(t, dir, b)
 	h := s.agents.apps
 	h.net.allowInsecureNet = true
@@ -843,7 +843,7 @@ func TestScriptAppsAskInTheServer(t *testing.T) {
 
 // Every kind of connection an earlier release could save keeps working.
 func TestOldConnectionsMove(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	write := func(name, text string) {
 		t.Helper()
 		path := filepath.Join(dir, name)
@@ -915,7 +915,7 @@ func TestOldConnectionsMove(t *testing.T) {
 	}
 	// A second agent with the same key shares the account. A different key is
 	// an account of its own.
-	other := t.TempDir()
+	other := tempDir(t)
 	os.WriteFile(filepath.Join(other, oldAppsFile), []byte(`{"composio":{"apiKey":"ck_one"},"github":{"token":"ghp_two"}}`), 0o600)
 	if err := h.adopt("other", other, nil, false); err != nil {
 		t.Fatal(err)
@@ -929,7 +929,7 @@ func TestOldConnectionsMove(t *testing.T) {
 		t.Fatal("a deleted agent kept its access")
 	}
 	// Nothing is lost when the old files can't be read.
-	bad := t.TempDir()
+	bad := tempDir(t)
 	os.WriteFile(filepath.Join(bad, oldAppsFile), []byte(`{"github":`), 0o600)
 	if err := h.adopt("third", bad, nil, false); err == nil {
 		t.Fatal("no error")

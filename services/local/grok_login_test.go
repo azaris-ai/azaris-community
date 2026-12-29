@@ -46,11 +46,11 @@ echo 'Added xai-oauth OAuth credential #1: "azaris"'
 
 func newTestGrok(t *testing.T, env ...string) (*grokLogin, string) {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "hermes")
+	bin := filepath.Join(tempDir(t), "hermes")
 	if err := os.WriteFile(bin, []byte(fakeGrokHermes), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join(t.TempDir(), "agent")
+	dir := filepath.Join(tempDir(t), "agent")
 	ctx, cancel := context.WithCancel(context.Background())
 	c := newGrokLogin(ctx, dir)
 	c.hermesBin = bin
@@ -309,7 +309,7 @@ func TestGrokConnectedRejectsOddStores(t *testing.T) {
 		t.Fatal("singleton session not seen")
 	}
 	// A symlinked store is never trusted.
-	real := filepath.Join(t.TempDir(), "elsewhere.json")
+	real := filepath.Join(tempDir(t), "elsewhere.json")
 	_ = os.Rename(auth, real)
 	_ = os.Symlink(real, auth)
 	if c.Connected() {
@@ -374,7 +374,7 @@ func TestGrokRealHermesOffline(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	c := newGrokLogin(ctx, filepath.Join(t.TempDir(), "agent"))
+	c := newGrokLogin(ctx, filepath.Join(tempDir(t), "agent"))
 	defer c.Close()
 	if code, st, _ := grokDo(t, c, http.MethodPost, `{"action":"start"}`); code != 200 || st.State != "pending" {
 		t.Fatalf("start: %d %+v", code, st)
