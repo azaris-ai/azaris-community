@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hosttunnel"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hosttunnel"
 )
 
 // Agent slots: each agent on the Mac gets a slot n (1..MaxSlots). Its

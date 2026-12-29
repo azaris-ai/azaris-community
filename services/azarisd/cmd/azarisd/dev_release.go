@@ -6,7 +6,7 @@ import (
 	"context"
 	"flag"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostipc"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostipc"
 )
 
 // Release builds accept only the Developer ID signed Azaris app with locked

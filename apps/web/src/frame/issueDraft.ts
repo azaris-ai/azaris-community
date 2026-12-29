@@ -6,7 +6,7 @@ export const prompts = {
 export type Kind = keyof typeof prompts
 
 export function issueDraft(kind: Kind, text: string) {
-  const draft = new URL('https://github.com/azaris-ai/community/issues/new')
+  const draft = new URL('https://github.com/azaris-ai/azaris-community/issues/new')
   draft.searchParams.set('title', kind + ' — ' + text.trim().split('\n')[0].slice(0, 72))
   draft.searchParams.set('body', text.trim())
   return draft.href

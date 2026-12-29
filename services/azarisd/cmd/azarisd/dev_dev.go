@@ -10,9 +10,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostinstall"
-	"github.com/azaris-ai/community/services/azarisd/internal/hostipc"
-	"github.com/azaris-ai/community/services/azarisd/internal/hostruntime"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostinstall"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostipc"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostruntime"
 )
 
 // Dev builds only (`go build -tags azarisd_dev`): run against an unsigned or

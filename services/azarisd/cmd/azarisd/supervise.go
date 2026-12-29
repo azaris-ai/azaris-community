@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostinstall"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostinstall"
 )
 
 // superviseMain is the root supervisor: set the Mac up, then keep

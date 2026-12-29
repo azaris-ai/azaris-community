@@ -3,7 +3,7 @@ package hostruntime
 import (
 	"testing"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hosttunnel"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hosttunnel"
 )
 
 func TestGuestHealthReadsTheVMsDisksAndMemory(t *testing.T) {

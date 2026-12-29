@@ -11,9 +11,9 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostinstall"
-	"github.com/azaris-ai/community/services/azarisd/internal/hostipc"
-	"github.com/azaris-ai/community/services/azarisd/internal/hostruntime"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostinstall"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostipc"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostruntime"
 )
 
 // serveMain is the daemon proper, unprivileged.

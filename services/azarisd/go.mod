@@ -1,4 +1,4 @@
-module github.com/azaris-ai/community/services/azarisd
+module github.com/azaris-ai/azaris-community/services/azarisd
 
 go 1.26.0
 

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hosttunnel"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hosttunnel"
 )
 
 const testAgent = "0b6f2a4e-3c1d-4e5f-8a9b-0c1d2e3f4a5b"

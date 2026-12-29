@@ -7,7 +7,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hosttunnel"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hosttunnel"
 )
 
 // healthScript reads the VM's disks and memory. Not as root: df and

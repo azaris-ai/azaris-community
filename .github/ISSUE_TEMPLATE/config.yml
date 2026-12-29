@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security reports
-    url: https://github.com/azaris-ai/community/blob/main/SECURITY.md
+    url: https://github.com/azaris-ai/azaris-community/blob/main/SECURITY.md
     about: Do not report security issues in public issues. Follow the process in SECURITY.md.

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostipc"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostipc"
 	"github.com/google/uuid"
 )
 

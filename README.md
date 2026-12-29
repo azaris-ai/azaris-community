@@ -34,7 +34,7 @@ The first start downloads what it needs and takes a few minutes. [More about the
 
 You need Docker with at least 4 GB of memory and several GB of free disk space.
 
-**On a Mac with Apple silicon,** [download Azaris](https://github.com/azaris-ai/community/releases/latest), open the file and drag Azaris to **Applications**. It replaces an Azaris app you already have, and still opens Azaris Cloud.
+**On a Mac with Apple silicon,** [download Azaris](https://github.com/azaris-ai/azaris-community/releases/latest), open the file and drag Azaris to **Applications**. It replaces an Azaris app you already have, and still opens Azaris Cloud.
 
 **On any other computer,** build the app yourself with one command.
 

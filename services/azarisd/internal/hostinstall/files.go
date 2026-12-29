@@ -12,7 +12,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostruntime"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostruntime"
 )
 
 // vmScript is the VM job's program, run by launchd as _azarishost. It

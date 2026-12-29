@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostruntime"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostruntime"
 )
 
 // Options configure Setup.

@@ -23,8 +23,8 @@ import { VoicesCard } from './VoicesCard'
 
 const links = [
   { label: 'Community license', href: '/LICENSE.txt' },
-  { label: 'Third-party notices', href: 'https://github.com/azaris-ai/community/blob/main/THIRD_PARTY_NOTICES.md' },
-  { label: 'Honcho source and license', href: 'https://github.com/azaris-ai/community/tree/main/integrations/honcho' },
+  { label: 'Third-party notices', href: 'https://github.com/azaris-ai/azaris-community/blob/main/THIRD_PARTY_NOTICES.md' },
+  { label: 'Honcho source and license', href: 'https://github.com/azaris-ai/azaris-community/tree/main/integrations/honcho' },
   { label: 'Azaris Cloud privacy policy', href: 'https://azaris.ai/privacy' }, { label: 'Azaris Cloud terms of service', href: 'https://azaris.ai/terms' },
   { label: 'Support', href: 'https://azaris.ai/support' },
 ]
