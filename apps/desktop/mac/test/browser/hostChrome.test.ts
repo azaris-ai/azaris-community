@@ -437,46 +437,63 @@ describe.skipIf(!browser)("no passkeys while a view shows the tab (headless Chro
   }, 60_000);
 
   it("a page back from the back/forward cache follows the view too", async () => {
-    const { targetId } = await agent.send("Target.createTarget", { url: site + "Before" });
-    await agent.send("Target.activateTarget", { targetId });
-    const { sessionId } = await agent.send("Target.attachToTarget", { targetId, flatten: true });
-    const page = String(sessionId);
+    let page = "";
+    let why = "";
     const run = async (expression: string) => (await agent.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, page)).result.value;
     const passkey = async () => ((await run(PASSKEY(PUBLIC_KEY))) as { how: string }).how;
     const at = (name: string) => expect.poll(() => run("location.pathname + document.readyState").catch(() => ""), { timeout: 5000 }).toBe(`/${name}complete`);
+    const open = async (name: string) => {
+      const { targetId } = await agent.send("Target.createTarget", { url: site + name });
+      await agent.send("Target.activateTarget", { targetId });
+      page = String((await agent.send("Target.attachToTarget", { targetId, flatten: true })).sessionId);
+      await agent.send("Page.enable", {}, page);
+      agent.on("Page.backForwardCacheNotUsed", (e) => (why = JSON.stringify((e as { notRestoredExplanations: unknown }).notRestoredExplanations)), page);
+      await at(name);
+    };
     const go = async (name: string) => {
       await run("window.cached = 1");
       await agent.send("Page.navigate", { url: site + name }, page);
       await at(name);
     };
-    // Chrome empties the cache when the machine is short of memory, as a busy build machine is.
-    await agent.send("Memory.setPressureNotificationsSuppressed", { suppressed: true });
-    // Why Chrome loaded a page again instead, for the failure to say.
-    let why = "";
-    await agent.send("Page.enable", {}, page);
-    agent.on("Page.backForwardCacheNotUsed", (e) => (why = JSON.stringify((e as { notRestoredExplanations: unknown }).notRestoredExplanations)), page);
-    // Back, and the page came out of the cache (its script state is still there).
+    // Back; whether the page came out of the cache (its script state is still there).
     const back = async (name: string) => {
       await run("history.back()");
       await at(name);
-      expect(await run("window.cached"), `not from the cache: ${why}`).toBe(1);
+      return (await run("window.cached")) === 1;
     };
-    await at("Before");
+    // Chrome may empty the cache at any moment, for reasons of its own. Then
+    // there's nothing to see yet: again, in a new tab.
+    const fromCache = async (half: () => Promise<boolean>) => {
+      for (let i = 0; i < 5; i++) if (await half()) return;
+      expect.fail(`never from the cache: ${why}`);
+    };
 
     // Loaded with no view; the view comes on the next page; Back to it.
-    await go("After");
-    const v = await viewer(hc);
-    await v.until(() => v.shown()?.title === "After");
-    await expect.poll(passkey, { timeout: 5000 }).toBe("NotAllowedError");
-    await back("Before");
-    await expect.poll(passkey, { timeout: 5000 }).toBe("NotAllowedError");
+    await fromCache(async () => {
+      await open("Before");
+      await go("After");
+      const v = await viewer(hc);
+      await v.until(() => v.shown()?.title === "After");
+      await expect.poll(passkey, { timeout: 5000 }).toBe("NotAllowedError");
+      const cached = await back("Before");
+      if (cached) await expect.poll(passkey, { timeout: 5000 }).toBe("NotAllowedError");
+      await v.close();
+      return cached;
+    });
 
     // Shown, left in the cache, and the view closes on the next page: Back gets passkeys.
-    await go("Later");
-    await v.close();
-    await expect.poll(passkey, { timeout: 5000 }).toBe("TimeoutError");
-    await back("Before");
-    expect(await passkey()).toBe("TimeoutError");
+    await fromCache(async () => {
+      await open("Shown");
+      const v = await viewer(hc);
+      await v.until(() => v.shown()?.title === "Shown");
+      await expect.poll(passkey, { timeout: 5000 }).toBe("NotAllowedError");
+      await go("Later");
+      await v.close();
+      await expect.poll(passkey, { timeout: 5000 }).toBe("TimeoutError");
+      const cached = await back("Shown");
+      if (cached) expect(await passkey()).toBe("TimeoutError");
+      return cached;
+    });
   }, 60_000);
 });
 
