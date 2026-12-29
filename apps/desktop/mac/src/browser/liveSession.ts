@@ -176,6 +176,8 @@ export class LiveSession {
   private session: string | null = null;
   private offFrame: (() => void) | null = null;
   private following = true;
+  /** The tabs open when the view started have all been reported. */
+  private discovered = false;
   /** Whether the viewer drew a dropdown for the latest press, instead of the page. */
   private taken: Promise<boolean> = Promise.resolve(false);
   private dropdown: { session: string; objectId: string } | null = null;
@@ -238,7 +240,9 @@ export class LiveSession {
       const t = (p as { targetInfo: TargetInfo }).targetInfo;
       if (t && isPage(t)) {
         if (t.openerId) this.openers.set(t.targetId, t.openerId);
-        if (t.openerId && t.openerId === this.target) {
+        if (!this.discovered) {
+          // A tab that was already open: showAny picks which one to show.
+        } else if (t.openerId && t.openerId === this.target) {
           // The shown tab's popup (a sign-in window): it's where the owner works next.
           if (!this.following) this.memory.set(t.targetId);
           this.show(t.targetId);
@@ -268,7 +272,9 @@ export class LiveSession {
       this.tabsSoon();
     });
     conn.on("Target.targetInfoChanged", () => this.tabsSoon());
+    // Chrome reports every open tab as created before it answers this.
     await this.call("Target.setDiscoverTargets", { discover: true }).catch(() => {});
+    this.discovered = true;
     await this.showAny();
     // Chrome can drop a title change under load: look again now and then
     // (sent only when something changed).
