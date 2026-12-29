@@ -1,0 +1,6 @@
+# Two made-up values in old versions of tests, not secrets. The current files
+# are scanned as usual.
+# A token that reads "secret_" and the digits 1 to 0.
+a5a300802fbcc386081af165256d4220ec1ff09e:services/local/apps_test.go:generic-api-key:567
+# The public key from the example in Nostr's NIP-19.
+fa587da0016bf26f47f9fbdd31fcc6cd17705714:services/local/channels_test.go:generic-api-key:183

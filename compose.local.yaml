@@ -1,0 +1,141 @@
+# Bootstrap with make local. Only the TCP forwarder publishes a port.
+name: azaris-community-local
+
+x-honcho: &honcho
+  image: azaris-local-honcho:bd6163d9e323-selection4
+  restart: unless-stopped
+  environment:
+    DB_CONNECTION_URI: postgresql+psycopg://postgres:${LOCAL_DB_PASSWORD:?run make local}@database:5432/postgres
+    DB_SCHEMA: honcho
+    AUTH_USE_AUTH: "true"
+    AUTH_JWT_SECRET: ${LOCAL_HONCHO_SECRET:?run make local}
+    CACHE_ENABLED: "false"
+    TELEMETRY_ENABLED: "false"
+    LLM_OPENAI_API_KEY: ollama
+    LLM_OPENAI_BASE_URL: http://ollama.internal:11434/v1
+    EMBED_MESSAGES: "true"
+    EMBEDDING_VECTOR_DIMENSIONS: "768"
+    EMBEDDING_MODEL_CONFIG__MODEL: nomic-embed-text
+    EMBEDDING_MODEL_CONFIG__DIMENSIONS_MODE: never
+    EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL: http://ollama.internal:11434/v1
+    DERIVER_MODEL_CONFIG__MODEL: &model llama3.2:3b
+    DERIVER_FLUSH_ENABLED: "true"
+    DERIVER_POLLING_STARTUP_JITTER_SECONDS: "0"
+    DERIVER_POLLING_SLEEP_MAX_INTERVAL_SECONDS: "3"
+    SUMMARY_MODEL_CONFIG__MODEL: *model
+    DREAM_ENABLED: "false"
+    DREAM_DEDUCTION_MODEL_CONFIG__MODEL: *model
+    DREAM_INDUCTION_MODEL_CONFIG__MODEL: *model
+    DIALECTIC_LEVELS__minimal__MODEL_CONFIG__MODEL: *model
+    DIALECTIC_LEVELS__low__MODEL_CONFIG__MODEL: *model
+    DIALECTIC_LEVELS__medium__MODEL_CONFIG__MODEL: *model
+    DIALECTIC_LEVELS__high__MODEL_CONFIG__MODEL: *model
+    DIALECTIC_LEVELS__max__MODEL_CONFIG__MODEL: *model
+
+services:
+  database:
+    image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?run make local}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+
+  # This temporary process sees only model files. It exits before chat starts.
+  download:
+    image: &ollama ollama/ollama:0.13.5@sha256:2c9595c555fd70a28363489ac03bd5bf9e7c5bdf2890373c3a830ffd7252ce6d
+    profiles: [bootstrap]
+    networks: [download]
+    volumes:
+      - models:/root/.ollama
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        export OLLAMA_HOST=127.0.0.1:11434
+        ollama serve &
+        until ollama list >/dev/null 2>&1; do kill -0 $$!; sleep 1; done
+        for model in llama3.2:3b nomic-embed-text; do
+          ollama show "$$model" >/dev/null 2>&1 || ollama pull "$$model"
+        done
+
+  ollama:
+    networks:
+      default: {aliases: [ollama.internal]}
+    image: *ollama
+    cpus: 4
+    restart: unless-stopped
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_CONTEXT_LENGTH: "16384"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama show llama3.2:3b && ollama show nomic-embed-text"]
+      interval: 5s
+      retries: 12
+
+  honcho:
+    <<: *honcho
+    entrypoint: ["sh", "-ec", "python scripts/provision_db.py && python scripts/configure_embeddings.py --yes && exec fastapi run --host 0.0.0.0 src/main.py"]
+    depends_on:
+      database: {condition: service_healthy}
+      ollama: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      retries: 24
+
+  deriver:
+    <<: *honcho
+    entrypoint: ["python", "-m", "src.deriver"]
+    depends_on:
+      honcho: {condition: service_healthy}
+
+  desktop:
+    extends:
+      file: compose.live.yaml
+      service: live
+    build:
+      target: runtime
+      args:
+        HERMES_IMAGE: nousresearch/hermes-agent:v0.23.5@sha256:bc79a80fc9cb97521f4380c5d5b2ad88e2469e50fc1d5027339bbb42cc206854
+    image: azaris-community-local:local
+    ports: !reset []
+    networks: !override [default]
+    environment:
+      PORT: "3211"
+      AZARIS_CUSTOM_BASE_URL: ""
+      AZARIS_COMPUTER: "" # the small local model has no use for one
+      AZARIS_MEMORY: "" # its own is above
+      AZARIS_LOCAL_HONCHO_SECRET: ${LOCAL_HONCHO_SECRET:?run make local}
+    depends_on:
+      honcho: {condition: service_healthy}
+      deriver: {condition: service_started}
+
+  # An internal-only Docker network cannot publish ports directly.
+  loopback:
+    image: alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e
+    command: ["TCP-LISTEN:3211,fork,reuseaddr", "TCP:desktop:3211"]
+    restart: unless-stopped
+    networks: [default, ingress]
+    ports: ["127.0.0.1:3211:3211"]
+    depends_on: [desktop]
+    cap_drop: [ALL]
+    read_only: true
+
+networks:
+  default: {internal: true}
+  ingress: {}
+  download: {}
+volumes:
+  postgres: {}
+  models: {}
+  azaris-live-data: {}
+  azaris-live-key: {}
+  azaris-live-link: {}
+  azaris-live-memory-link: {}

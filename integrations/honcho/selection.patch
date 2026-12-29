@@ -1,0 +1,28 @@
+--- a/src/deriver/deriver.py
++++ b/src/deriver/deriver.py
+@@ -26 +26 @@
+-from src.utils.representation import PromptRepresentation, Representation
++from src.utils.representation import Representation
+@@ -29 +29,2 @@
+-from .prompts import estimate_deriver_prompt_tokens, minimal_deriver_prompt
++from .prompts import estimate_deriver_prompt_tokens
++from .local_selection import Selection, candidates, observations as selected_facts, selection_prompt
+@@ -127,5 +128,7 @@
+-    prompt = minimal_deriver_prompt(
+-        peer_id=observed,
+-        messages=formatted_messages,
+-        custom_instructions=custom_instructions,
+-    )
++    lines = candidates(
++        m.content for m in messages
++        if m.peer_name == observed and m.id in queue_item_message_ids_set
++    )
++    if not lines:
++        return
++    prompt = selection_prompt(lines)
+@@ -153 +156 @@
+-        response_model=PromptRepresentation,
++        response_model=Selection,
+@@ -191 +194 @@
+-        response.content,
++        selected_facts(lines, response.content),

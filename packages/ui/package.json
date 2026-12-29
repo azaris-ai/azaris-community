@@ -1,0 +1,32 @@
+{
+  "name": "@azaris/ui",
+  "version": "0.4.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "exports": {
+    "./agent-face": "./AgentFace.tsx",
+    "./provider-icon": "./ProviderIcon.tsx",
+    "./theme.css": "./theme.css",
+    "./workspace-shell": "./WorkspaceShell.tsx",
+    "./workspace-nav": "./WorkspaceNav.tsx",
+    "./workspace-switcher": "./WorkspaceSwitcher.tsx",
+    "./shell.css": "./shell.css",
+    "./workspace-switcher.css": "./workspace-switcher.css",
+    "./agent-transfer": "./agent-transfer.ts"
+  },
+  "files": [
+    "AgentFace.tsx",
+    "ProviderIcon.tsx",
+    "theme.css",
+    "WorkspaceShell.tsx",
+    "WorkspaceNav.tsx",
+    "WorkspaceSwitcher.tsx",
+    "shell.css",
+    "workspace-switcher.css",
+    "agent-transfer.ts",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "react": "^19.2.0"
+  }
+}

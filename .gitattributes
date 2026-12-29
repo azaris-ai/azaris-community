@@ -1,0 +1,10 @@
+LICENSE text eol=lf
+*.command text eol=lf
+*.cmd text eol=crlf
+apps/desktop/vendor/lazy-val/* text eol=lf
+apps/web/src/composio-toolkits.txt text eol=lf
+services/local/apps_composio_tools.txt text eol=lf linguist-generated
+apps/web/public/composio-LICENSE.txt text eol=lf
+apps/web/public/hermes-LICENSE.txt text eol=lf
+apps/web/src/providers/*.svg text eol=lf
+apps/web/public/provider-notices/** text eol=lf

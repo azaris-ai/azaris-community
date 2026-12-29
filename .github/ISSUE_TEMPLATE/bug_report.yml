@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a problem in Azaris Community
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include API keys, tokens, personal data, or private credentials.
+        For security vulnerabilities, do not open a public issue—follow the process in `SECURITY.md`.
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Workspace mode
+      options:
+        - Replay
+        - Local (Ollama + Honcho)
+        - Live (managed Hermes)
+        - External Hermes gateway
+        - Desktop app
+        - Docs or scripts
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS and environment
+      description: Operating system, architecture, and how you ran Community (Docker, source checkout, or desktop build).
+      placeholder: "e.g. macOS 15 arm64, Docker Desktop, make replay"
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: Describe what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the commands or UI actions needed to trigger the problem.
+      placeholder: |
+        1. Start with ...
+        2. Open ...
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant output or screenshots (fictional data only)
+      description: Redact any secrets, host paths, or personal details before pasting.

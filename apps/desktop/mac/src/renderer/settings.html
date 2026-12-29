@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Azaris settings</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="settings">
+  <section>
+    <h1>Azaris</h1>
+    <p id="account" class="muted">…</p>
+    <div class="row left">
+      <label class="switch"><input type="checkbox" id="paused"> Pause Azaris access</label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Shared folders</h2>
+    <p class="muted small">Your agents can only see and change files inside these folders.</p>
+    <ul id="roots" class="list"></ul>
+    <p id="notice" class="bad small hidden"></p>
+    <div class="row left"><button id="addFolder">Add folder…</button></div>
+  </section>
+
+  <section>
+    <h2>What agents can do</h2>
+    <label class="switch"><input type="checkbox" id="readFiles"> <span><strong>Read files</strong><br><span class="muted small">List, read, search, and send copies to the agent. Never asks.</span></span></label>
+    <label class="switch"><input type="checkbox" id="changeFiles"> <span><strong>Change files</strong><br><span class="muted small">Save, move, create folders, move to Trash. Asks you each time.</span></span></label>
+    <label class="switch"><input type="checkbox" id="chrome"> <span><strong>Chrome</strong> <span id="chromeSoon" class="tag hidden">Coming soon</span><br><span class="muted small">Use your signed-in Chrome. Clicks and typing ask you, except from agents that run on this Mac.</span></span></label>
+    <label class="switch indent"><input type="checkbox" id="agentChrome"> <span>Agent Chrome<br><span class="muted small">A separate Chrome window just for your agents, starting with a copy of your logins. Sign into anything missing there once and it stays signed in.</span></span></label>
+    <div id="agentChromeBlock" class="under-indent">
+      <p id="agentChromeStatus" class="muted small"></p>
+      <div class="row left"><button id="reimportChrome">Re-import my logins</button></div>
+      <p id="agentChromeNotice" class="bad small hidden"></p>
+    </div>
+    <p id="extensionStatus" class="muted small under-indent"></p>
+  </section>
+
+  <section>
+    <h2>Always allowed</h2>
+    <ul id="rules" class="list"></ul>
+    <p id="noRules" class="muted small hidden">Nothing yet. "Always allow" in an approval window adds a rule here.</p>
+  </section>
+
+  <section>
+    <h2>This Mac</h2>
+    <label class="switch"><input type="checkbox" id="launchAtLogin"> <span id="launchLabel">Launch at login</span></label>
+    <div class="row left">
+      <button id="activity">Activity…</button>
+      <button id="connect" class="hidden primary">Connect to Azaris…</button>
+      <button id="disconnect" class="hidden danger">Disconnect this Mac…</button>
+    </div>
+    <p id="disconnectNote" class="muted small hidden">Disconnecting stops this Mac from answering your agents. To remove it from your account too, unpair it on azaris.ai in Settings → Your computer.</p>
+  </section>
+  <script src="settings.js"></script>
+</body>
+</html>

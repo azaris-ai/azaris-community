@@ -1,0 +1,27 @@
+.im { display: flex; flex-direction: column; gap: 16px; width: 100%; font-size: 13px; text-align: left; }
+.im p { margin: 0; color: var(--muted-foreground); line-height: 1.6; }
+.im b { font-weight: 500; color: var(--foreground); }
+.im ol { display: flex; flex-direction: column; gap: 20px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.im li { position: relative; min-width: 0; padding-left: 32px; counter-increment: step; }
+.im li::before {
+  content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 20px; height: 20px;
+  border-radius: 50%; background: color-mix(in oklab, var(--primary) 15%, transparent); color: var(--primary); font-size: 11px; font-weight: 600;
+}
+.im-command { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); }
+.im-command code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 12px/1.6 var(--mono); }
+.im-command button { flex: none; padding: 4px; border-radius: 6px; color: var(--muted-foreground); }
+.im-command button:hover { background: var(--hover); color: var(--foreground); }
+.im-drop {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; padding: 20px 16px;
+  border: 1px dashed var(--border); border-radius: 10px; font-weight: 500; transition: background-color .15s, border-color .15s;
+}
+.im-drop:hover:not(:disabled), .im-drop[data-over] { border-color: color-mix(in oklab, var(--primary) 60%, transparent); background: color-mix(in oklab, var(--primary) 6%, transparent); }
+.im-done { display: flex; flex-direction: column; gap: 8px; }
+.im-done > p:first-child { display: flex; align-items: center; gap: 8px; }
+.im-done > p:first-child svg { color: var(--green); }
+.im-profiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.im-profiles p { width: 100%; }
+.im-again { align-self: flex-start; color: var(--primary); }
+.im-again:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.im-error { margin-top: 16px; }

@@ -1,0 +1,13 @@
+/* What the first setup has of its own. The steps are in shared/app/_components/onboarding. */
+.ob { height: 100%; }
+/* Orbitron 700, Latin. License: public/fonts/orbitron-LICENSE.txt */
+@font-face { font-family: 'Orbitron'; font-style: normal; font-weight: 700; font-display: swap; src: url('../../fonts/orbitron-latin-700.woff2') format('woff2'); }
+.ob-brand { display: flex; align-items: center; gap: 11px; font: 700 18px/1.5 Orbitron, sans-serif; letter-spacing: .06em; color: #fff; }
+.ob-brand b { font-weight: inherit; }
+.ob-brand > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), 0 2px 10px rgb(0 0 0 / .35); }
+.ob-skip { padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in oklab, var(--input) 30%, transparent); font-size: 12px; font-weight: 500; line-height: 18px; color: var(--muted-foreground); }
+.ob-skip:hover { background: color-mix(in oklab, var(--muted) 40%, transparent); color: var(--foreground); }
+
+.ob-import { width: 100%; margin: 32px 0 24px; padding: 24px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in oklab, var(--card) 60%, transparent); }
+.ob-pane { height: 100%; overflow-y: auto; background: var(--background); }
+@media (max-width: 479px) { .ob-skip span, .ob-brand b { display: none; } }

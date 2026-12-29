@@ -1,0 +1,171 @@
+# Live: the Azaris Community server plus the Hermes gateways it supervises, and
+# the agents' computer, a second image where their commands and files live.
+# Each agent has its own Unix user in both; see "Agent boundaries" in
+# SECURITY.md. Hermes listens on container loopback only. Compose publishes the
+# app and the isolated WhatsApp callback on localhost.
+#
+#   docker compose -f compose.live.yaml up --build
+
+# Hermes v1.1.1 with our changes (scripts/hermes_edits.sh) and three fixes to how
+# it talks to models. Its /opt/hermes/.azaris-release says which build it is.
+ARG HERMES_IMAGE=ghcr.io/azaris-ai/hermes:v1.1.1-community.2@sha256:8b194dfbab5727154902f90326091f580562be9356ea1852f2555ab109458c63
+
+FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS web
+WORKDIR /src/apps/web
+COPY apps/web/package*.json ./
+COPY apps/web/vendor/ ./vendor/
+COPY packages/ui/package.json /src/packages/ui/
+ENV npm_config_fetch_timeout=60000 npm_config_fetch_retries=5
+RUN --mount=type=bind,source=scripts/fetch.sh,target=/fetch.sh \
+    sh /fetch.sh retry npm ci --no-audit --no-fund
+COPY apps/web/ ./
+COPY packages/ui/ /src/packages/ui/
+# Types are checked before a commit, not again on every computer.
+RUN npx vite build
+# What runs each agent's browser (services/local/browser.go), in one file.
+COPY apps/desktop/mac/src/agent-browser/ /src/apps/desktop/mac/src/agent-browser/
+COPY apps/desktop/mac/src/browser/ /src/apps/desktop/mac/src/browser/
+COPY apps/desktop/mac/src/shared/browser/ /src/apps/desktop/mac/src/shared/browser/
+RUN npx esbuild ../desktop/mac/src/agent-browser/main.ts --bundle --platform=node --format=cjs --target=node22 --outfile=/browser.cjs
+
+FROM --platform=$BUILDPLATFORM golang:1.26.10-alpine@sha256:87c65a688975c0b1d4585d204874c45ca78354670e3a5f11368c5a492303d696 AS server
+ARG TARGETOS TARGETARCH
+WORKDIR /src
+COPY services/local/go.mod services/local/*.go services/local/apps_*.json services/local/apps_*.txt services/local/learned_instructions.txt services/local/terminal_*.py services/local/voice_worker.py ./
+RUN rm -f ./*_test.go \
+ && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
+    go build -trimpath -ldflags="-s -w -X main.containerManaged=yes" -o /azaris .
+
+# From the official Hermes plugins, keep only the Claude plan's runtime
+# modules, manifest and license, outside the writable agent homes.
+FROM ${HERMES_IMAGE} AS plans
+USER root
+WORKDIR /tmp
+ENV npm_config_fetch_timeout=60000 npm_config_fetch_retries=5
+# Its lockfile has the hash of each package.
+COPY integrations/claude/package.json integrations/claude/package-lock.json /opt/claude/
+RUN --mount=type=bind,source=scripts/fetch.sh,target=/fetch.sh \
+    curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 --speed-limit 1000 --speed-time 30 https://codeload.github.com/NousResearch/hermes-official-plugins/tar.gz/4ddf7c2c7ed6d4664e7c17b24f17c20e94225116 -o providers.tgz \
+ && echo '992471aa69b8bc0071378257728426e5ba8aab0fc87f833fe097d567b3c968b1  providers.tgz' | sha256sum -c - \
+ && tar -xzf providers.tgz --strip-components=1 \
+ && mkdir -p /providers/claude-subscription-directsdk-experimental \
+ && cp claude-subscription-directsdk/*.py claude-subscription-directsdk/plugin.yaml claude-subscription-directsdk/LICENSE /providers/claude-subscription-directsdk-experimental/ \
+ && sh /fetch.sh retry npm ci --prefix /opt/claude --ignore-scripts --no-audit --no-fund
+RUN cd /opt/claude/node_modules/@anthropic-ai/claude-code && node install.cjs
+
+# OpenAI's own program, which says how much of a ChatGPT plan is left
+# (services/local/chatgpt_limits.go).
+FROM ${HERMES_IMAGE} AS codex
+ARG TARGETARCH
+USER root
+ADD --checksum=sha256:d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc https://raw.githubusercontent.com/openai/codex/rust-v0.180.0/LICENSE /codex/
+ADD --checksum=sha256:9d71575ecfd9a843fc1677b0efb08053c6ba9fd686a0de1a6f5382fd3c220915 https://raw.githubusercontent.com/openai/codex/rust-v0.180.0/NOTICE /codex/
+RUN --mount=type=bind,source=scripts/fetch.sh,target=/fetch.sh \
+    case $TARGETARCH in \
+      arm64) name=aarch64 sum=4656fb9d58c4d1c575bca6562511eb20dbe752424a740b11a524fd2de6f90f38 ;; \
+      amd64) name=x86_64 sum=b753c409f23441075a02d01a30903f6f81297e85af0a2e53c6caed366800ce2b ;; \
+      *) exit 1 ;; \
+    esac \
+ && name=codex-app-server-$name-unknown-linux-musl \
+ && sh /fetch.sh retry curl -fsSL -C - --connect-timeout 20 https://github.com/openai/codex/releases/download/rust-v0.180.0/$name.tar.gz -o /tmp/codex.tgz \
+ && echo "$sum  /tmp/codex.tgz" | sha256sum -c - \
+ && tar -xzf /tmp/codex.tgz -C /tmp "$name" && install -m 0755 "/tmp/$name" /codex/codex-app-server \
+ && chmod 0644 /codex/LICENSE /codex/NOTICE
+
+# Build the official CLI for the runtime architecture. Limit Cargo resolution
+# to the client crates, excluding the relay's database and mesh dependencies.
+FROM rust:1-slim-bookworm@sha256:47145dcd375f5f2a29b245a79009b5a341c6001cf42e9bff5f5e5ab9f4abf16a AS buzz
+WORKDIR /src
+ADD --checksum=sha256:ec4627e82dca1952c4fcb1d360d04590857ada3e65b01a2ae83af4de58e3642e https://codeload.github.com/block/buzz/tar.gz/81fab771919b78fa860319968e050f4c89a688c8 /buzz.tgz
+RUN --mount=type=bind,source=scripts/fetch.sh,target=/fetch.sh \
+    sh /fetch.sh packages libssl-dev pkg-config cmake
+ENV CARGO_HTTP_MULTIPLEXING=false CARGO_PROFILE_DEV_DEBUG=0
+RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=bind,source=scripts/fetch.sh,target=/fetch.sh \
+    tar -xzf /buzz.tgz --strip-components=1 \
+ && sed -i '/^members = \[/,/^\]/c\members = ["crates/buzz-cli", "crates/buzz-sdk", "crates/buzz-core"]' Cargo.toml \
+ && sed -i '/^\[patch.crates-io\]/,/^\[.*\]/{ /^sqlx/d; }' Cargo.toml \
+ && rm -f rust-toolchain.toml && host=$(rustc -vV | sed -n 's/^host: //p') \
+ && sh /fetch.sh retry cargo fetch --target "$host" && cargo build --offline --bin buzz -p buzz-cli \
+ && strip target/debug/buzz && target/debug/buzz messages get --help > /dev/null
+
+# Where the agents' commands, scripts and files live. It has no keys and no
+# published port. `azaris computer` sets up the firewall before anything else.
+FROM ${HERMES_IMAGE} AS computer
+USER root
+RUN --mount=type=bind,source=scripts/fetch.sh,target=/fetch.sh \
+    --mount=type=bind,source=scripts/agent_users.sh,target=/agent-users.sh \
+    sh /fetch.sh packages openssh-server nftables file jq zip unzip \
+ && rm -rf /etc/ssh/ssh_host_* /etc/profile.d/hermes.sh /opt/data \
+ && sh /agent-users.sh a 20000 /data/a /bin/bash \
+ && ln -s /opt/hermes/tools/uv-*/uv /opt/hermes/tools/uv-*/uvx /usr/local/bin/ \
+ && ln -s python3 /usr/local/bin/python \
+ && printf '#!/bin/sh\nexec /usr/local/bin/python3 -m pip "$@"\n' > /usr/local/bin/pip \
+ && printf 'export NPM_CONFIG_PREFIX="$HOME/.local"\nexport PATH="$HOME/.local/bin:$PATH"\n' > /etc/profile.d/azaris.sh \
+ && chmod 755 /usr/local/bin/pip && ln -s pip /usr/local/bin/pip3
+COPY --from=server /azaris /usr/local/bin/azaris
+COPY --from=web /browser.cjs /opt/azaris/browser.cjs
+WORKDIR /
+ENTRYPOINT ["/usr/local/bin/azaris", "computer"]
+
+# Hermes, set up for Azaris. The app itself goes in last, in the images below:
+# what stands after it is made again on every update.
+FROM ${HERMES_IMAGE} AS hermes
+# Bypass the image's root s6 entrypoint: the Go server is the main process and
+# runs `hermes gateway run` itself, each agent's as its own user h01-h999. The
+# server stays root, with the few capabilities compose leaves it.
+USER root
+RUN --mount=type=bind,source=scripts/agent_users.sh,target=/agent-users.sh \
+    install -d -m 0711 /var/lib/azaris \
+ && sh /agent-users.sh h 11000 /nonexistent /usr/sbin/nologin \
+ && useradd -M -U -u 11000 -d /nonexistent -s /usr/sbin/nologin plans \
+ && printf 'Host computer\n  Port 2222\n  GlobalKnownHostsFile /run/azaris/known_hosts\n  UserKnownHostsFile /dev/null\n  StrictHostKeyChecking yes\n' > /etc/ssh/ssh_config.d/azaris.conf
+# Our changes to Hermes: made on Local's, already in Live's.
+RUN --mount=type=bind,source=scripts/hermes_edits.sh,target=/hermes-edits.sh \
+    --mount=type=bind,source=services/local/run_news.py,target=/run_news.py \
+    sh /hermes-edits.sh /run_news.py
+ENV AZARIS_WEB_DIR=/opt/azaris/web \
+    AZARIS_MANAGED_DIR=/var/lib/azaris \
+    HERMES_HOME=/var/lib/azaris/hermes \
+    HOME=/var/lib/azaris/hermes \
+    HERMES_WRITE_SAFE_ROOT=/var/lib/azaris/hermes \
+    HERMES_DASHBOARD=0
+WORKDIR /var/lib/azaris
+VOLUME /var/lib/azaris
+EXPOSE 3210
+ENTRYPOINT ["/usr/local/bin/azaris"]
+
+# Local Ollama stops at runtime and doesn't install any plan providers.
+FROM hermes AS runtime
+COPY --from=server /azaris /usr/local/bin/azaris
+COPY --from=web /src/apps/web/dist /opt/azaris/web
+
+FROM hermes AS live
+# Reads scanned documents (documents_reader.go).
+RUN --mount=type=bind,source=scripts/fetch.sh,target=/fetch.sh \
+    sh /fetch.sh packages tesseract-ocr tesseract-ocr-eng
+# Voice (services/local/voice_worker.py) runs on what Hermes brings along.
+RUN /opt/hermes/.venv/bin/python -c "import numpy, sherpa_onnx"
+COPY --from=plans /providers/ /opt/hermes/plugins/model-providers/
+COPY --from=plans /opt/claude/ /opt/claude/
+COPY --from=codex /codex/ /opt/codex/
+RUN /opt/codex/codex-app-server --help > /dev/null
+ENV PATH="/opt/claude/node_modules/.bin:${PATH}"
+COPY --chmod=755 services/local/plan_cli.py /usr/local/bin/azaris-plan
+RUN claude --version
+
+# What it learned from the owner's chats comes with each message.
+COPY --chmod=644 services/local/learned_plugin.py /opt/hermes/plugins/memory/azaris/__init__.py
+RUN cd /opt/hermes && chmod 755 plugins/memory/azaris && AZARIS_RECALL=/x .venv/bin/python -c "from plugins.memory import load_memory_provider as l; assert l('azaris').is_available()"
+
+# The ChatGPT plan: Hermes' way to services/local/chatgpt_relay.go.
+COPY --chmod=644 services/local/chatgpt_plugin.py /opt/hermes/plugins/model-providers/azaris-chatgpt/__init__.py
+RUN cd /opt/hermes && chmod 755 plugins/model-providers/azaris-chatgpt \
+ && printf 'name: azaris-chatgpt\nkind: model-provider\nversion: 1.0.0\ndescription: The ChatGPT plan of the owner of Azaris\n' > plugins/model-providers/azaris-chatgpt/plugin.yaml \
+ && AZARIS_CHATGPT_URL=http://127.0.0.1:9/v1 AZARIS_CHATGPT_KEY=x .venv/bin/python -c "from hermes_cli.providers import determine_api_mode as mode; assert mode('azaris-chatgpt') == 'codex_responses'"
+
+# Network integrations run only in Live, never in the offline Ollama image.
+COPY --from=buzz /src/target/debug/buzz /opt/azaris/bin/buzz
+COPY --from=buzz /src/LICENSE /opt/azaris/bin/buzz-LICENSE
+COPY integrations/*.py /opt/azaris/integrations/
+COPY --from=server /azaris /usr/local/bin/azaris
+COPY --from=web /src/apps/web/dist /opt/azaris/web

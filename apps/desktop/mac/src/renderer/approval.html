@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Azaris wants to…</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="approval">
+  <p class="muted"><strong id="agent"></strong> wants to</p>
+  <h1 id="action">…</h1>
+  <p id="summary" class="path"></p>
+  <div id="detail" class="detail hidden" tabindex="0"></div>
+  <p id="more" class="small hidden">There is more to read. Scroll to see all of it.</p>
+  <p class="muted small">Denies automatically in <span id="left">120</span> s. <span id="tool" class="fp"></span></p>
+  <div class="row">
+    <button id="deny">Deny</button>
+    <button id="always" class="hidden">Always allow</button>
+    <button id="allow" class="primary">Allow</button>
+  </div>
+  <script src="approval.js"></script>
+</body>
+</html>

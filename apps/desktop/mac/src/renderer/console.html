@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Azaris console</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="console">
+  <header class="console-head">
+    <div>
+      <h1 id="agent-name">Agents on this Mac</h1>
+      <p id="status" class="muted small">Connecting to this Mac's agents…</p>
+    </div>
+    <select id="agent-pick" class="hidden" aria-label="Agent"></select>
+  </header>
+  <main id="transcript" class="transcript" aria-live="polite"></main>
+  <form id="composer" class="composer">
+    <textarea id="input" rows="3" placeholder="Message your agent" aria-label="Message"></textarea>
+    <div class="composer-row">
+      <span class="muted small">Runs on this Mac. Works without Azaris's servers.</span>
+      <button type="button" id="stop" class="hidden">Stop</button>
+      <button type="submit" id="send" class="primary" disabled>Send</button>
+    </div>
+  </form>
+  <script src="console.js"></script>
+</body>
+</html>

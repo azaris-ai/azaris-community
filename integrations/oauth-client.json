@@ -1,0 +1,14 @@
+{
+  "client_id": "https://azaris.ai/oauth/client.json",
+  "client_name": "Azaris",
+  "client_uri": "https://azaris.ai",
+  "logo_uri": "https://azaris.ai/azaris-logo.png",
+  "redirect_uris": [
+    "http://127.0.0.1:3212/oauth/callback",
+    "http://localhost:3212/oauth/callback"
+  ],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "scope": "openid profile email offline_access",
+  "token_endpoint_auth_method": "none"
+}

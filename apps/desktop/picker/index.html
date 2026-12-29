@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'">
+  <title>Azaris</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <img src="./azaris.svg" width="64" height="64" alt="">
+    <h1>Run Azaris on your computer</h1>
+    <p class="subtitle">Bring your own AI plan or API key.</p>
+    <button type="button" data-mode="live" data-state="checking">Get started</button>
+    <div class="progress" aria-hidden="true"></div>
+    <p class="status" role="status" aria-live="polite"></p>
+    <p class="count" hidden></p>
+    <button type="button" class="cancel" hidden>Cancel</button>
+    <a class="docker" href="https://www.docker.com/products/docker-desktop/" target="_blank" rel="noopener noreferrer">Get Docker Desktop</a>
+  </main>
+  <footer>
+    Don’t want to run it yourself?
+    <a href="#cloud/signin" target="_blank" rel="noopener noreferrer">Use Azaris Cloud<span data-cloud-beta> (beta)</span></a>
+  </footer>
+  <script src="./picker.js"></script>
+</body>
+</html>

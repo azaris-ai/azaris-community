@@ -1,0 +1,19 @@
+{
+  "lock": "apps/desktop/package-lock.json",
+  "packages": {
+    "node_modules/@opentelemetry/api": "1.10.0",
+    "node_modules/@sentry/browser": "11.28.0",
+    "node_modules/@sentry/conventions": "0.37.0",
+    "node_modules/@sentry/core": "11.28.0",
+    "node_modules/@sentry/core/node_modules/@sentry/conventions": "0.38.0",
+    "node_modules/@sentry/electron": "8.6.0",
+    "node_modules/@sentry/node": "11.28.0",
+    "node_modules/@sentry/node/node_modules/@sentry/conventions": "0.38.0",
+    "node_modules/@sentry/opentelemetry": "11.28.0",
+    "node_modules/@sentry/opentelemetry/node_modules/@sentry/conventions": "0.38.0",
+    "node_modules/@sentry/server-runtime-injection": "11.28.0",
+    "node_modules/@sentry/server-utils": "11.28.0",
+    "node_modules/pdfjs-dist": "6.3.289",
+    "node_modules/ws": "8.23.4"
+  }
+}

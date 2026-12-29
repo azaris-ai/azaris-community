@@ -1,0 +1,11 @@
+/* The download of the voice models, in its window and in settings. */
+.az-voice-download { display: flex; flex-direction: column; gap: 12px; }
+.az-voice-download p { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.az-voice-download [role=alert] { font-size: 13px; line-height: 19.5px; color: var(--red); }
+.az-voice-download [role=progressbar] { display: flex; flex-direction: column; gap: 8px; }
+.az-voice-download [role=progressbar] > span { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: color-mix(in oklab, var(--muted-foreground) 15%, transparent); }
+.az-voice-download [role=progressbar] i { display: block; height: 100%; border-radius: 3px; background: var(--primary); transition: width .4s; }
+.az-voice-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.az-voice-credits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.az-voice-credits a:hover { color: var(--foreground); }
+@media (max-width: 639px) { .az-voice-actions { justify-content: flex-start; } }

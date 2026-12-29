@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Set up Azaris</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="permission">
+  <header class="perm-head">
+    <img src="icon.png" alt="" width="40" height="40">
+    <span id="step" class="perm-step"></span>
+  </header>
+  <h1 id="title">…</h1>
+  <p id="why" class="muted"></p>
+
+  <section id="todo">
+    <ol id="steps" class="perm-steps"></ol>
+    <div id="drag" class="perm-drag hidden" draggable="true" title="Drag into the list in System Settings">
+      <img src="icon.png" alt="" width="28" height="28">
+      <span><strong id="app">Azaris</strong><br><span class="muted small">Not in the list? Drag this in.</span></span>
+    </div>
+    <p class="perm-status"><span class="spinner" aria-hidden="true"></span><span id="waiting">Waiting for you to turn it on…</span></p>
+  </section>
+
+  <section id="done" class="hidden">
+    <p class="perm-done"><span class="check" aria-hidden="true">✓</span><span id="doneText"></span></p>
+    <p id="restartWhy" class="muted small hidden">Restart Azaris to finish: macOS applies it when the app reopens.</p>
+  </section>
+
+  <footer class="perm-foot">
+    <button id="restartLink" class="link hidden">Already on? Restart Azaris</button>
+    <span class="spacer"></span>
+    <button id="later">Close</button>
+    <button id="restart" class="primary hidden">Restart now</button>
+  </footer>
+  <script src="permission.js"></script>
+</body>
+</html>

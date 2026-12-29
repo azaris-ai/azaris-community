@@ -1,0 +1,199 @@
+# Live Azaris Community: the web app with managed Hermes, and the agents'
+# computer. Separate project from compose.yaml (the replay demo); both use port
+# 3210, so run one at a time:
+#
+#   make live
+#
+# Keys are entered in the app and kept in the azaris-live-data volume, sealed
+# with the one in azaris-live-key. Agents' files are in azaris-live-computer,
+# and what they learned from your chats in azaris-live-memory.
+# To back up, see docs/hermes.md.
+name: azaris-community-live
+
+services:
+  live:
+    build:
+      context: .
+      dockerfile: Dockerfile.live
+    image: azaris-community-live:local
+    ports:
+      - "127.0.0.1:3210:3210"
+      - "127.0.0.1:3213:3213"
+    environment:
+      AZARIS_CHANNEL_HOOKS: "1"
+      AZARIS_CUSTOM_BASE_URL: "${AZARIS_CUSTOM_BASE_URL:-}"
+      AZARIS_COMPUTER: "computer:2222"
+      AZARIS_KEY_DIR: "/var/lib/azaris-key"
+      AZARIS_MEMORY: "http://memory:8000"
+      # For the daily count (docs/workspace.md): this computer's system, and
+      # DO_NOT_TRACK=1 to turn the count off.
+      AZARIS_HOST_SYSTEM: "${AZARIS_HOST_SYSTEM:-}"
+      DO_NOT_TRACK: "${DO_NOT_TRACK:-}"
+    volumes:
+      - azaris-live-data:/var/lib/azaris
+      - azaris-live-key:/var/lib/azaris-key
+      - azaris-live-link:/run/link
+      - azaris-live-memory-link:/run/memory
+    networks: [default, memory]
+    # The server is root so that it can run each agent as a user of its own,
+    # which can't read the server's keys. These are the rights that takes.
+    user: "0:0"
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - CHOWN
+      - KILL
+      - DAC_OVERRIDE
+      - FOWNER
+    init: true # reaps Hermes' and MCP servers' children
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256m
+      - /run/azaris:mode=711,size=16m
+      - /run/plans:mode=711,size=64m # plan sign-ins, sealed on the disk
+      - /data:mode=711,size=512m
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s # Hermes gets SIGTERM and up to 15s to finish writes
+    restart: unless-stopped
+
+  # Every command, script and file of the agents. No keys and no published
+  # port; its firewall refuses this app, this machine and the local network.
+  # The app works without it, with commands and files off.
+  computer:
+    build:
+      context: .
+      dockerfile: Dockerfile.live
+      target: computer
+    image: azaris-community-computer:local
+    environment:
+      # Addresses on your own network agents may reach: "192.168.1.20:5432"
+      AZARIS_COMPUTER_ALLOW: "${AZARIS_COMPUTER_ALLOW:-}"
+    volumes:
+      - azaris-live-computer:/data
+      - azaris-live-link:/run/link:ro
+    cap_drop:
+      - ALL
+    cap_add: # NET_ADMIN, CHOWN and SETPCAP are given up before any login
+      - NET_ADMIN
+      - SETUID
+      - SETGID
+      - CHOWN
+      - SYS_CHROOT
+      - KILL
+      - SETPCAP
+    init: true
+    read_only: true
+    tmpfs:
+      - /run:mode=755,size=16m
+      - /tmp:mode=1777,exec,size=1g
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 4g
+    pids_limit: 8192
+    cpu_shares: 512
+    oom_score_adj: 500
+    stop_grace_period: 5s
+    restart: unless-stopped
+
+  # What agents learn from your chats and remember for good: Honcho, unmodified
+  # (docs/long-term-memory.md). It has no internet and no published port, and
+  # asks the app for the model of the agent whose chat it reads. The app works
+  # without these two, and nothing is learned then.
+  memory:
+    build:
+      context: .
+      dockerfile: Dockerfile.memory
+    image: azaris-community-memory:local
+    environment:
+      DB_CONNECTION_URI: "postgresql+psycopg://postgres@memory-db:5432/postgres"
+      DB_SCHEMA: "honcho"
+      DB_POOL_SIZE: "4"
+      DB_MAX_OVERFLOW: "4"
+      AUTH_USE_AUTH: "true" # run.py brings the secret
+      CACHE_ENABLED: "false"
+      TELEMETRY_ENABLED: "false"
+      SENTRY_ENABLED: "false"
+      LOG_LEVEL: "WARNING"
+      # Nothing searches whole messages, only what was learned from them.
+      EMBED_MESSAGES: "false"
+      EMBEDDING_VECTOR_DIMENSIONS: "768"
+      EMBEDDING_MODEL_CONFIG__MODEL: "gte-multilingual-base"
+      EMBEDDING_MODEL_CONFIG__DIMENSIONS_MODE: "never"
+      EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL: "http://127.0.0.1:8001/v1"
+      # The app answers these, with the agent's own model (learned_bridge.go).
+      LLM_OPENAI_BASE_URL: "http://live:3214/v1"
+      DERIVER_MODEL_CONFIG__MODEL: "agent"
+      # A few minutes of talk are read together, which takes fewer answers.
+      DERIVER_REPRESENTATION_BATCH_MAX_AGE_SECONDS: "600"
+      DERIVER_REPRESENTATION_BATCH_WORK_UNIT_TARGET_TOKENS: "2048"
+      DERIVER_REPRESENTATION_BATCH_TARGET_INPUT_TOKENS: "8192"
+      DERIVER_POLLING_SLEEP_MAX_INTERVAL_SECONDS: "15"
+      SUMMARY_ENABLED: "false"
+      DREAM_ENABLED: "false"
+    volumes:
+      - azaris-live-memory-link:/run/link:ro
+    networks: [memory, memory-db]
+    depends_on:
+      memory-db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      start_period: 60s
+      start_interval: 2s
+    cap_drop:
+      - ALL
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2560m
+    pids_limit: 512
+    cpu_shares: 256
+    oom_score_adj: 500
+    stop_grace_period: 15s
+    restart: unless-stopped
+
+  memory-db:
+    image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    user: postgres
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: "trust" # only the container above can reach it
+    command: ["postgres", "-c", "max_connections=30", "-c", "shared_buffers=64MB"]
+    volumes:
+      - azaris-live-memory:/var/lib/postgresql/data
+    networks: [memory-db]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 30s
+      start_period: 60s
+      start_interval: 1s
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+      - /var/run/postgresql:mode=1777,size=1m
+    shm_size: 128m
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpu_shares: 256
+    stop_grace_period: 20s
+    restart: unless-stopped
+
+networks:
+  memory: {internal: true}
+  memory-db: {internal: true}
+
+volumes:
+  azaris-live-data: {}
+  azaris-live-key: {}
+  azaris-live-computer: {}
+  azaris-live-link: {}
+  azaris-live-memory: {}
+  azaris-live-memory-link: {}

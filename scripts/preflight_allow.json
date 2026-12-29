@@ -1,0 +1,52 @@
+{
+  "fly_hosts": [
+    {
+      "host": "azaris-prod-api.fly.dev",
+      "paths": [
+        "apps/desktop/mac/src/access/origins.ts",
+        "apps/desktop/mac/test/origins.test.ts"
+      ],
+      "reason": "The Mac app pairs with this Cloud API. The test checks the exact address."
+    },
+    {
+      "host": "azaris-beta-api.fly.dev",
+      "paths": [
+        "apps/desktop/mac/src/access/origins.ts",
+        "apps/desktop/mac/test/origins.test.ts"
+      ],
+      "reason": "The Mac app pairs with this Cloud API. The test checks the exact address."
+    },
+    {
+      "host": "azaris-devgw-prod.fly.dev",
+      "paths": [
+        "apps/desktop/mac/src/access/origins.ts",
+        "apps/desktop/mac/test/origins.test.ts"
+      ],
+      "reason": "A paired Mac keeps its connection to this device gateway. The test checks the exact address."
+    },
+    {
+      "host": "azaris-devgw-beta.fly.dev",
+      "paths": [
+        "apps/desktop/mac/src/access/origins.ts",
+        "apps/desktop/mac/test/origins.test.ts"
+      ],
+      "reason": "A paired Mac keeps its connection to this device gateway. The test checks the exact address."
+    },
+    {
+      "host": "azaris-devgw-beta.fly.dev",
+      "paths": [
+        "services/azarisd/cmd/azarisd/tunnel.go",
+        "services/azarisd/cmd/azarisd/tunnel_test.go"
+      ],
+      "reason": "Beta tunnel. The hosting daemon dials only the addresses in its own list."
+    }
+  ],
+  "signing_identity": [
+    {
+      "paths": [
+        "services/azarisd/internal/hostipc/peer_darwin.go"
+      ],
+      "reason": "The hosting daemon runs as root and accepts calls only from the signed Azaris app."
+    }
+  ]
+}

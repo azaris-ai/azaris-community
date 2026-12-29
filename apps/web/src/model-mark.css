@@ -1,0 +1,7 @@
+.az-model-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; background: #fff; color: #171717; }
+.az-vendor { display: block; flex: none; object-fit: contain; }
+html.dark .az-vendor[data-ink=mono] { filter: invert(1); }
+.az-model-icon[data-brand] { box-shadow: none; }
+html.dark .az-model-icon .az-vendor[data-ink=mono] { filter: none; }
+.az-model-icon[data-brand=claude]:not([data-generic]) { background: #d97757; }
+.az-model-icon .az-vendor[data-ink=clay] { filter: brightness(0) invert(1); }

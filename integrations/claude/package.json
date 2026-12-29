@@ -1,0 +1,8 @@
+{
+  "name": "azaris-claude",
+  "private": true,
+  "description": "Claude Code for the Claude plan, as Dockerfile.live installs it",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.353"
+  }
+}

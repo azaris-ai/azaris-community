@@ -1,0 +1,13 @@
+# Docker Desktop can reach native Ollama on the Mac. Forward only to that
+# fixed host and port, keeping the app and memory services on the internal LAN.
+services:
+  ollama:
+    image: alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e
+    command: ["TCP-LISTEN:11434,fork,reuseaddr", "TCP:host.docker.internal:11434"]
+    environment: !reset {}
+    volumes: !reset []
+    networks: {default: {aliases: [ollama.internal]}, ingress: {}}
+    cap_drop: [ALL]
+    read_only: true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:11434/api/version >/dev/null"]

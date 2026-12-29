@@ -1,0 +1,136 @@
+/* User-initiated Azaris Cloud sign-in and contextual upgrade surfaces
+ * in WorkspaceSwitcher. */
+
+.az-cloud-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.az-cloud-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 4px;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+}
+
+.az-cloud-beta {
+  flex: none;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, #f59e0b 40%, var(--border));
+  background: color-mix(in oklab, #f59e0b 12%, transparent);
+  padding: 1px 7px;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 500;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  color: #b45309;
+}
+
+.dark .az-cloud-beta {
+  color: #fcd34d;
+}
+
+.az-cloud-beta-note {
+  margin: 0 10px 4px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #b45309;
+}
+
+.dark .az-cloud-beta-note {
+  color: #fcd34d;
+}
+
+.az-cloud-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--foreground);
+  text-decoration: none;
+  transition: background-color .15s, color .15s;
+}
+
+.az-cloud-row:hover {
+  background: var(--wash);
+}
+
+.az-cloud-row svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.az-cloud-row:hover svg:first-child {
+  color: var(--foreground);
+}
+
+.az-cloud-row span {
+  min-width: 0;
+  flex: 1;
+}
+
+.az-cloud-row small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.az-cloud-menu-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px 10px 6px;
+}
+
+.az-cloud-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--input) 30%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--foreground);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color .15s, border-color .15s;
+}
+
+.az-cloud-action:hover {
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.az-cloud-upgrade {
+  padding-block: 7px;
+}
+
+.az-cloud-menu-note {
+  margin: 4px 10px 6px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .az-cloud-row,
+  .az-cloud-action {
+    transition: none;
+  }
+}

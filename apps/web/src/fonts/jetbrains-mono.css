@@ -1,0 +1,8 @@
+/* JetBrains Mono (Google Fonts v24), variable weight, for Speak. License: public/fonts/jetbrains-mono-LICENSE.txt */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('./jetbrains-mono-latin.woff2') format('woff2');
+}

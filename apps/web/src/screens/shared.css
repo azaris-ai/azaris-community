@@ -1,0 +1,7 @@
+/* What the screens share. */
+.az-truncate { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.az-issue { margin: 6px 0; font-size: 13px; color: var(--red); }
+.az-loading { display: grid; place-items: center; height: 100%; font-size: 14px; color: var(--muted-foreground); }
+.az-screen { height: 100%; }
+:where(.az-screen, .az-conversation) button { display: flex; align-items: center; gap: 6px; }
+.az-screen small { display: block; font-weight: 400; font-size: 11.5px; line-height: 15px; color: var(--muted-foreground); }

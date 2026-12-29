@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest an improvement or new capability for Azaris Community
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Leave out API keys, credentials, and personal information.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Chat and agents
+        - Skills and routines
+        - Local memory
+        - Models and providers
+        - Integrations and messaging channels
+        - Desktop app
+        - Documentation
+        - Other
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe what you would like Azaris Community to do.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or context
+      description: Any workarounds, constraints, or related docs.

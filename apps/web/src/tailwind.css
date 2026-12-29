@@ -1,0 +1,128 @@
+/* Tailwind for the shared code only (shared/). This app's own screens keep
+ * their plain CSS: it has no layer, so it wins over everything here. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../shared";
+@source "./host";
+@source "./frame";
+@source "./screens/channels";
+@source "./screens/conversation";
+@source "./screens/documents";
+@source "./screens/files";
+@source "./screens/integrations";
+@source "./screens/memories";
+@source "./screens/onboarding";
+@source "./screens/review";
+@source "./screens/routines";
+@source "./screens/settings";
+@source "./screens/terminal";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --radius-sm: calc(var(--radius) * .6);
+  --radius-md: calc(var(--radius) * .8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/* Tailwind's own reset, for what stands inside a .tw box. Its usual place is
+ * the whole page, which would restyle the other screens. */
+@layer base {
+  :where(.tw, .tw *, .tw *::before, .tw *::after) { margin: 0; padding: 0; border: 0 solid var(--border); }
+  :where(.tw) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where(.tw) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.tw) :where(ol, ul, menu) { list-style: none; }
+  :where(.tw) :where(img, svg, video, canvas, audio, iframe) { display: block; vertical-align: middle; }
+  :where(.tw) :where(img, video) { max-width: 100%; height: auto; }
+  :where(.tw) :where(button, input, select, textarea) { color: inherit; font: inherit; letter-spacing: inherit; border-radius: 0; background-color: transparent; opacity: 1; }
+  :where(.tw) :where(b, strong) { font-weight: bolder; }
+  :where(.tw) :where(small) { font-size: 80%; }
+  :where(.tw) :where(code, kbd, samp, pre) { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size: 1em; }
+  :where(.tw) :where(table) { text-indent: 0; border-color: inherit; border-collapse: collapse; }
+  :where(.tw) :where(hr) { height: 0; color: inherit; border-top-width: 1px; }
+  :where(.tw) :where(summary) { display: list-item; }
+  :where(.tw) :where(textarea) { resize: vertical; }
+  :where(.tw) ::placeholder { opacity: 1; color: color-mix(in oklab, currentcolor 50%, transparent); }
+}
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-in-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes text-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@keyframes chat-load-breathe {
+  0%, 100% { transform: scale(.96); opacity: .5; }
+  50% { transform: scale(1); opacity: .85; }
+}
+@keyframes chat-load-sweep { from { left: -35%; } to { left: 100%; } }
+@keyframes review-item-in { from { opacity: 0; transform: translateX(28px); } }
+@keyframes review-count-pop { 50% { transform: scale(1.35); } }
+@keyframes call-wave { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.45); } }
+
+/* The faces sidebar swaps its two views with a slide. An arriving view waits
+ * for the leaving one, so two layers of text never sit on top of each other. It
+ * keeps no transform afterwards: that would move the menus inside it. */
+@keyframes faces-from-left { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes faces-from-right { from { opacity: 0; transform: translateX(48px); } }
+@keyframes faces-to-left { to { opacity: 0; transform: translateX(-28px); } }
+@keyframes faces-to-right { to { opacity: 0; transform: translateX(48px); } }
+@keyframes faces-fade-out { to { opacity: 0; } }
+:is(.faces-list-in, .faces-rail-in) { animation: faces-from-left 360ms cubic-bezier(.22, 1, .36, 1) 90ms backwards; }
+.faces-list-out { animation: faces-to-left 140ms cubic-bezier(.4, 0, 1, 1) forwards; }
+.faces-rail-out { animation: faces-fade-out 140ms cubic-bezier(.4, 0, 1, 1) forwards; }
+.faces-chats-in { animation: faces-from-right 380ms cubic-bezier(.22, 1, .36, 1) 120ms backwards; }
+.faces-chats-out { animation: faces-to-right 140ms cubic-bezier(.4, 0, 1, 1) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.faces-list-in, .faces-rail-in, .faces-chats-in, .faces-chats-out) { animation: none; }
+  :is(.faces-list-out, .faces-rail-out) { animation: none; visibility: hidden; }
+}
+
+@utility animate-fade-in { animation: fade-in .3s ease-out both; }
+@utility animate-fade-in-up { animation: fade-in-up .4s ease-out both; }
+@utility animate-chat-load-breathe {
+  animation: chat-load-breathe 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; opacity: .7; }
+}
+.chat-load-bar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -35%;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, var(--primary), transparent);
+  animation: chat-load-sweep 1.2s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+/* No fill after the end: a transform kept there would hold fixed menus. */
+.review-item-in { animation: review-item-in 240ms cubic-bezier(.2, .8, .2, 1) backwards; }
+.review-count-pop { animation: review-count-pop 360ms ease-out; }
+.call-wave-bar { transform-box: fill-box; transform-origin: center; }
+.group:is(:hover, :focus-visible) .call-wave-bar { animation: call-wave .9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .chat-load-bar::before { left: 0; width: 100%; opacity: .5; animation: none; }
+  .review-item-in, .review-count-pop { animation: none; }
+  .group:is(:hover, :focus-visible) .call-wave-bar { animation: none; }
+}
+
+/* Two of the logos are black, for a light page. */
+.dark .tw img:is([src*="providers/github.svg"], [src*="assets/github-"], [src*="providers/intercom.svg"], [src*="assets/intercom-"]) { filter: brightness(0) invert(1); }

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Keeps the app open on a Mac that runs agents. The app registers this through
+  SMAppService.agent once hosting is set up. It opens the app at login and
+  opens it again after a crash. A quit the owner chose exits 0, which launchd
+  leaves alone. Agent Chrome, the live view and the agents' use of this Mac all
+  live in the app. Official builds only.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>ai.azaris.desktop.agent</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/Azaris Desktop</string>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>ai.azaris.desktop</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>ThrottleInterval</key>
+	<integer>15</integer>
+</dict>
+</plist>

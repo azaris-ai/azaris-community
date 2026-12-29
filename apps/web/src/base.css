@@ -1,0 +1,57 @@
+/* Colours and the agent face's motion are shared with the hosted product:
+ * edit them in packages/ui/theme.css. */
+@layer theme, base, components, utilities;
+@import "./tailwind.css";
+@import "@azaris/ui/theme.css";
+@import "@azaris/ui/workspace-switcher.css";
+@import "./fonts/inter.css";
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, 'Inter Fallback', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --red: oklch(.704 .191 22.216);
+  --red-strong: oklch(.637 .237 25.331);
+  --amber: oklch(.828 .189 84.429);
+  --green: oklch(.765 .177 163.223);
+  --hover: color-mix(in oklab, var(--muted) 50%, transparent);
+  --wash: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --selected: color-mix(in oklab, var(--foreground) 9%, transparent);
+  --soft: color-mix(in oklab, var(--card) 50%, transparent);
+  --faint: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+}
+/* Layered, so that every class wins over them, Tailwind's included. */
+@layer base {
+  * { box-sizing: border-box; }
+  html, body, #root { height: 100%; }
+  html { overflow: hidden; overscroll-behavior: none; background: var(--background); -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--background); color: var(--foreground); -webkit-font-smoothing: antialiased; }
+  button, input, textarea, select { color: inherit; font: inherit; letter-spacing: inherit; }
+  button { padding: 0; background: none; border: 0; }
+  button, a { transition: color .15s cubic-bezier(.4, 0, .2, 1), background-color .15s cubic-bezier(.4, 0, .2, 1), border-color .15s cubic-bezier(.4, 0, .2, 1); }
+  button:not(:disabled), summary, label[for] { cursor: pointer; }
+  button:disabled { cursor: default; }
+  button > svg { flex-shrink: 0; }
+}
+button:focus-visible, a:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+[hidden] { display: none !important; }
+
+/* Scrollbars stay out of sight until the pointer is over their box. */
+@supports (scrollbar-color: auto) {
+  * { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .22) transparent; }
+  @media (hover: hover) {
+    * { scrollbar-color: transparent transparent; }
+    :hover { scrollbar-color: rgb(255 255 255 / .22) transparent; }
+  }
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / .16); background-clip: padding-box; border: 3px solid transparent; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:is(:hover, :active) { background-color: rgb(255 255 255 / .3); }
+
+/* iOS zooms the page into a focused field whose text is under 16px. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type=checkbox], [type=radio], [type=range], [type=file]), textarea, select { font-size: max(16px, 1em) !important; }
+}

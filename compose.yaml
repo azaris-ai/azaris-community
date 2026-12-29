@@ -1,0 +1,10 @@
+services:
+  replay:
+    build: .
+    ports:
+      - "127.0.0.1:3210:3210"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

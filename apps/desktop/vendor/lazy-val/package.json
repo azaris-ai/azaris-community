@@ -1,0 +1,10 @@
+{
+  "name": "lazy-val",
+  "version": "1.0.5-azaris.1",
+  "description": "Azaris Community replacement for lazy-val 1.0.5, written from its documented API. Not the upstream package.",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Azaris LLC",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": ["index.js", "index.d.ts", "README.md", "LICENSE"]
+}

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Page</title>
+<!-- An empty frame at an address of its own. The app sends it the page to show: see Page.tsx. -->
+<script>
+  onmessage = event => {
+    if (event.source !== parent || typeof event.data !== 'string') return
+    onmessage = null
+    document.open()
+    document.write(event.data)
+    document.close()
+  }
+  onload = () => parent.postMessage({ type: 'azaris-page:empty' }, '*')
+</script>

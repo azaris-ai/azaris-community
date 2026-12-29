@@ -1,0 +1,3080 @@
+[
+ {
+  "id": "notion",
+  "name": "Notion",
+  "kind": "key",
+  "about": "Read and write pages, databases, and blocks.",
+  "link": {
+   "label": "Notion → My integrations → New integration (then share pages with it)",
+   "url": "https://www.notion.so/my-integrations"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Integration token",
+    "placeholder": "ntn_… or secret_…",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "notion"
+ },
+ {
+  "id": "github",
+  "name": "GitHub",
+  "kind": "key",
+  "about": "Issues, pull requests, code review, and repo management.",
+  "link": {
+   "label": "GitHub → Settings → Developer settings → Personal access tokens",
+   "url": "https://github.com/settings/personal-access-tokens"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Personal access token",
+    "placeholder": "ghp_… or github_pat_…",
+    "secret": true,
+    "help": "A fine-grained token can be limited to one organization's repositories."
+   }
+  ],
+  "mcp": "https://api.githubcopilot.com/mcp/",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  },
+  "check": {
+   "url": "https://api.github.com/user",
+   "headers": {
+    "Authorization": "Bearer {token}"
+   }
+  },
+  "max": 5,
+  "noun": "account",
+  "example": "Work",
+  "ask": [
+   "delete_file"
+  ],
+  "label": "login"
+ },
+ {
+  "id": "linear",
+  "name": "Linear",
+  "kind": "key",
+  "about": "Manage issues, projects, and docs.",
+  "link": {
+   "label": "Linear → Settings → Account → Security & access",
+   "url": "https://linear.app/settings/account/security"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Personal API key",
+    "placeholder": "lin_api_…",
+    "secret": true
+   }
+  ],
+  "script": false,
+  "mcp": "https://mcp.linear.app/mcp",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  },
+  "toolkit": "linear"
+ },
+ {
+  "id": "airtable",
+  "name": "Airtable",
+  "kind": "key",
+  "about": "Records CRUD, filters, and upserts.",
+  "link": {
+   "label": "Airtable → Builder hub → Personal access tokens",
+   "url": "https://airtable.com/create/tokens"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Personal access token",
+    "placeholder": "pat…",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "airtable"
+ },
+ {
+  "id": "posthog",
+  "name": "PostHog",
+  "kind": "key",
+  "about": "Query insights, dashboards, feature flags, and error tracking.",
+  "link": {
+   "label": "PostHog → Settings → Personal API keys (grant read scopes)",
+   "url": "https://app.posthog.com/settings/user-api-keys"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Personal API key",
+    "placeholder": "phx_…",
+    "secret": true
+   }
+  ],
+  "script": false,
+  "mcp": "https://mcp.posthog.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  },
+  "toolkit": "posthog"
+ },
+ {
+  "id": "sentry_diagnostics",
+  "name": "Sentry Diagnostics",
+  "kind": "key",
+  "about": "Investigate errors, affected users, stack traces, and release context.",
+  "link": {
+   "label": "Sentry → User settings → Auth tokens (grant org:read, project:read, and event:read)",
+   "url": "https://sentry.io/settings/account/api/auth-tokens/"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Auth token",
+    "placeholder": "Your Sentry auth token",
+    "secret": true
+   },
+   {
+    "key": "region",
+    "label": "Data region",
+    "options": [
+     "us",
+     "de"
+    ],
+    "optional": true,
+    "optionLabels": [
+     "US",
+     "Germany (EU)"
+    ]
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "fly_diagnostics",
+  "name": "Fly.io Diagnostics",
+  "kind": "key",
+  "about": "Read application logs, machine health, and deployed versions.",
+  "link": {
+   "label": "Create a read-only token for the Fly organization you want your agent to inspect",
+   "url": "https://fly.io/docs/security/tokens/#create-an-org-scoped-read-only-token"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Read-only organization token",
+    "placeholder": "fm2_…",
+    "secret": true
+   },
+   {
+    "key": "org_slug",
+    "label": "Organization",
+    "placeholder": "personal",
+    "optional": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "stripe",
+  "name": "Stripe",
+  "kind": "key",
+  "about": "Look up customers, payments, invoices, subscriptions, and disputes.",
+  "link": {
+   "label": "Stripe → Developers → API keys → Create restricted key (grant only what your agent needs)",
+   "url": "https://dashboard.stripe.com/apikeys"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Restricted API key",
+    "placeholder": "rk_live_…",
+    "secret": true
+   }
+  ],
+  "script": false,
+  "mcp": "https://mcp.stripe.com",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  },
+  "check": {
+   "url": "https://api.stripe.com/v1/customers?limit=1",
+   "headers": {
+    "Authorization": "Bearer {token}"
+   },
+   "allow": [
+    403
+   ]
+  },
+  "askWrites": true,
+  "money": true,
+  "toolkit": "stripe"
+ },
+ {
+  "id": "fathom",
+  "name": "Fathom",
+  "kind": "key",
+  "about": "Search your meetings and pull recordings, transcripts, and summaries.",
+  "link": {
+   "label": "Fathom → Settings → API → Create API key",
+   "url": "https://fathom.video/api_settings/new"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "Your Fathom API key",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "fathom"
+ },
+ {
+  "id": "grain",
+  "name": "Grain",
+  "kind": "key",
+  "about": "Search your Grain meetings and pull recordings, transcripts, AI summaries, and action items.",
+  "link": {
+   "label": "Grain → Account settings → Integrations → Personal API (Starter plan or above; the Free plan has no API access)",
+   "url": "https://support.grain.com/en/articles/15507288-grain-api"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Personal access token",
+    "placeholder": "Your Grain personal access token",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "grain"
+ },
+ {
+  "id": "utari",
+  "name": "Utari",
+  "kind": "key",
+  "about": "Talk to your Utari persona: start conversations, continue threads, and pull its replies.",
+  "link": {
+   "label": "Utari → Settings → MCP → Create connection (the token is shown once and expires after 90 days; create a new one and paste it here when it does)",
+   "url": "https://intercom.help/utari-llc/en/articles/15850212"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Connect token",
+    "placeholder": "Your Utari MCP connect token",
+    "secret": true
+   }
+  ],
+  "script": false,
+  "mcp": "https://persona-mcp.utari.ai/mcp/",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  }
+ },
+ {
+  "id": "manychat",
+  "name": "ManyChat",
+  "kind": "key",
+  "about": "Subscribers, tags, custom fields, and flow automation across your chat channels.",
+  "link": {
+   "label": "ManyChat → Settings → API → Generate API Key (Pro plan)",
+   "url": "https://help.manychat.com/hc/en-us/articles/14959510331420-How-to-generate-a-token-for-the-Manychat-API-and-where-to-get-parameters"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "Your ManyChat API key",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "many_chat"
+ },
+ {
+  "id": "descript",
+  "name": "Descript",
+  "kind": "key",
+  "about": "Import media, edit video and audio with Underlord (captions, filler-word removal, Studio Sound, highlight reels), and publish to shareable links.",
+  "link": {
+   "label": "Descript → Settings → API tokens → Create token (tokens are scoped to one drive; imports and edits use your Descript media minutes and AI credits)",
+   "url": "https://help.descript.com/hc/en-us/articles/43370311322509-Descript-API"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "API token",
+    "placeholder": "Your Descript API token",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "descript_mcp"
+ },
+ {
+  "id": "asana",
+  "name": "Asana",
+  "kind": "key",
+  "about": "Search, create, and update tasks and projects, manage comments and statuses.",
+  "link": {
+   "label": "Asana → My apps (developer console) → Personal access tokens → Create new token (the agent can do anything your account can — consider a dedicated Asana member with limited project access)",
+   "url": "https://app.asana.com/0/my-apps"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Personal access token",
+    "placeholder": "1/…",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "asana"
+ },
+ {
+  "id": "figma",
+  "name": "Figma",
+  "kind": "key",
+  "about": "Read design files — layouts, components, styles — and export images. Read-only: the agent can't edit designs.",
+  "link": {
+   "label": "Figma → Settings → Security → Personal access tokens → Generate new token (File content read scope)",
+   "url": "https://www.figma.com/developers/api#access-tokens"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Personal access token",
+    "placeholder": "figd_…",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "figma"
+ },
+ {
+  "id": "miro",
+  "name": "Miro",
+  "kind": "key",
+  "about": "Read and update boards — sticky notes, frames, cards, connectors, and tags.",
+  "link": {
+   "label": "Miro → Settings → Your apps → Create new app → select board read/write scopes → Install app and get OAuth token",
+   "url": "https://developers.miro.com/docs/getting-started-with-oauth"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Access token",
+    "placeholder": "Your Miro access token",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "miro"
+ },
+ {
+  "id": "hubspot",
+  "name": "HubSpot",
+  "kind": "key",
+  "about": "Contacts, companies, deals, tickets, and CRM associations — read and write.",
+  "link": {
+   "label": "HubSpot → Development → Keys → Service keys → Create service key (or a private app under Legacy apps). Grant only the CRM scopes your agent needs; workflows also need the automation scope and a HubSpot plan that includes workflows.",
+   "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/account-service-keys"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Service key or private app token",
+    "placeholder": "pat-na1-…",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "hubspot"
+ },
+ {
+  "id": "calendly",
+  "name": "Calendly",
+  "kind": "key",
+  "about": "Scheduled meetings, invitees, open slots, cancellations, and single-use booking links — for the connected user's calendar.",
+  "link": {
+   "label": "Calendly → Integrations → API & webhooks → Generate new token (per-user: the agent sees your events, not your whole organization)",
+   "url": "https://calendly.com/integrations/api_webhooks"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Personal access token",
+    "placeholder": "Your Calendly personal access token",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "calendly"
+ },
+ {
+  "id": "klaviyo",
+  "name": "Klaviyo",
+  "kind": "key",
+  "about": "Profiles, lists, segments, campaigns, flows, and metrics — plus consented list subscribes.",
+  "link": {
+   "label": "Klaviyo → Settings → API keys → Create Private API Key (grant only the scopes your agent needs)",
+   "url": "https://www.klaviyo.com/settings/account/api-keys"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "Private API key",
+    "placeholder": "pk_…",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "klaviyo"
+ },
+ {
+  "id": "meta_ads",
+  "name": "Meta Ads",
+  "kind": "key",
+  "about": "Read Facebook and Instagram ad performance, and draft and edit campaigns, ad sets, ads and creatives. Anything your agent creates is left paused for you to review and turn on, and it can only edit what's still paused.",
+  "link": {
+   "label": "Needs a Meta app first: create one (use case “Create & manage ads with Marketing API”) in your business portfolio and publish it (switch it to Live, or Meta refuses its ads), then add a System User, assign it the app, ad account, each Page (with the Ads permission), Instagram account, pixel and, for catalog ads, the catalog, and generate a token (ads_read, ads_management). Step-by-step guide",
+   "url": "https://azaris.ai/docs/integrations#meta-ads"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "System User access token",
+    "placeholder": "Your Meta System User access token",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "metaads"
+ },
+ {
+  "id": "clickup",
+  "name": "ClickUp",
+  "kind": "key",
+  "about": "Tasks, lists, folders, docs, and comments across one workspace.",
+  "fields": [
+   {
+    "key": "api_token",
+    "label": "Personal API token",
+    "placeholder": "pk_…",
+    "help": "ClickUp → Settings → Apps → API Token. The token acts as you — consider a dedicated member account for tighter scoping",
+    "secret": true
+   },
+   {
+    "key": "team_id",
+    "label": "Workspace ID",
+    "help": "The number in your ClickUp URL: app.clickup.com/{workspace-id}/…"
+   }
+  ],
+  "script": true,
+  "toolkit": "clickup"
+ },
+ {
+  "id": "shopify",
+  "name": "Shopify",
+  "kind": "key",
+  "about": "Orders, products, and customer reporting — for each store you connect.",
+  "more": "Each store connects with its own app credentials, and your agents get a set of Shopify tools for each one, named after it (up to 5).",
+  "link": {
+   "label": "Shopify Dev Dashboard setup",
+   "url": "https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant"
+  },
+  "fields": [
+   {
+    "key": "auth_method",
+    "label": "Connection method",
+    "options": ["client_credentials", "access_token"],
+    "optionLabels": ["Dev Dashboard app (automatic renewal)", "Existing Admin API token (manual replacement)"],
+    "optionHelp": [
+     "Create and install an app in the Dev Dashboard under the same Shopify organization as your store. Copy its client ID and client secret from Settings. Azaris obtains and renews access tokens automatically. Stores in one organization can share one app installed on each.",
+     "For existing tokens only. Azaris cannot renew a pasted token. For a new Dev Dashboard app, choose automatic renewal instead of pasting its 24-hour token."
+    ]
+   },
+   {
+    "key": "client_id",
+    "label": "Client ID",
+    "placeholder": "Dev Dashboard client ID",
+    "when": "auth_method=client_credentials"
+   },
+   {
+    "key": "client_secret",
+    "label": "Client secret",
+    "placeholder": "Dev Dashboard client secret",
+    "secret": true,
+    "when": "auth_method=client_credentials"
+   },
+   {
+    "key": "access_token",
+    "label": "Admin API access token",
+    "placeholder": "Existing Admin API access token",
+    "secret": true,
+    "when": "auth_method=access_token"
+   },
+   {
+    "key": "store_domain",
+    "label": "Store domain",
+    "placeholder": "your-store.myshopify.com"
+   },
+   {
+    "key": "read_only",
+    "label": "Read-only reporting",
+    "help": "Only reporting tools are available. Grant read_orders and read_products, plus read_customers only if needed. Remove all write permissions in Shopify before connecting. Orders older than 60 days require read_all_orders access and approval from Shopify.",
+    "helpOff": "The agent can use the full Admin API within your app's granted permissions, including writes if allowed. Orders older than 60 days require read_all_orders access and approval from Shopify.",
+    "checkbox": true,
+    "on": true
+   }
+  ],
+  "script": true,
+  "max": 5,
+  "noun": "store",
+  "example": "Bulgaria",
+  "label": "store_domain",
+  "toolkit": "shopify"
+ },
+ {
+  "id": "zoom",
+  "name": "Zoom",
+  "kind": "key",
+  "about": "Schedule meetings, and pull recordings, transcripts and AI summaries.",
+  "how": [
+   "Create a Server-to-Server OAuth app in your Zoom account (requires admin on a paid plan), add these scopes, then paste its credentials below. A scope left off means the tools that need it fail; add it to the app later and your agent picks it up without reconnecting."
+  ],
+  "scopes": [
+   "user:read:list_users:admin",
+   "meeting:read:list_meetings:admin",
+   "meeting:read:meeting:admin",
+   "meeting:write:meeting:admin",
+   "cloud_recording:read:list_user_recordings:admin",
+   "cloud_recording:read:list_recording_files:admin",
+   "meeting:read:summary:admin"
+  ],
+  "link": {
+   "label": "Zoom App Marketplace → Develop → Server-to-Server OAuth",
+   "url": "https://marketplace.zoom.us/develop/create"
+  },
+  "fields": [
+   {
+    "key": "account_id",
+    "label": "Account ID",
+    "placeholder": "From the app's credentials page"
+   },
+   {
+    "key": "client_id",
+    "label": "Client ID",
+    "placeholder": "From the app's credentials page"
+   },
+   {
+    "key": "client_secret",
+    "label": "Client Secret",
+    "placeholder": "From the app's credentials page",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "zoom"
+ },
+ {
+  "id": "zoom_phone",
+  "name": "Zoom Phone",
+  "kind": "key",
+  "about": "Call history, voicemails, recordings, transcripts and texts from Zoom Phone.",
+  "how": [
+   "Create a Server-to-Server OAuth app in your Zoom account (requires admin on a paid plan with Zoom Phone), add these scopes, then paste its credentials below. A scope left off means the tools that need it fail; add it to the app later and your agent picks it up without reconnecting."
+  ],
+  "scopes": [
+   "phone:read:list_call_logs:admin",
+   "phone:read:call_log:admin",
+   "phone:read:list_voicemails:admin",
+   "phone:read:voicemail:admin",
+   "phone:read:list_call_recordings:admin",
+   "phone:read:recording_transcript:admin",
+   "phone:read:ai_call_summary:admin",
+   "phone:read:list_sms_sessions:admin",
+   "phone:read:sms_session:admin"
+  ],
+  "link": {
+   "label": "Zoom App Marketplace → Develop → Server-to-Server OAuth",
+   "url": "https://marketplace.zoom.us/develop/create"
+  },
+  "fields": [
+   {
+    "key": "account_id",
+    "label": "Account ID",
+    "placeholder": "From the app's credentials page"
+   },
+   {
+    "key": "client_id",
+    "label": "Client ID",
+    "placeholder": "From the app's credentials page"
+   },
+   {
+    "key": "client_secret",
+    "label": "Client Secret",
+    "placeholder": "From the app's credentials page",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "zoom_phone"
+ },
+ {
+  "id": "frameio",
+  "name": "Frame.io",
+  "kind": "key",
+  "about": "Browse projects, upload media, read and leave review comments, and create share links.",
+  "how": [
+   "Connect with one of two credentials. If your Frame.io account is managed in the Adobe Admin Console, create an Adobe Developer Console project, add the Frame.io API with an OAuth Server-to-Server credential, and paste its Client ID and Secret. Otherwise, paste a [legacy developer token](https://next.developer.frame.io/platform/docs/guides/authentication/overview#legacy-developer-tokens) instead."
+  ],
+  "link": {
+   "label": "Adobe Developer Console → Create project → Add Frame.io API",
+   "url": "https://developer.adobe.com/developer-console/"
+  },
+  "fields": [
+   {
+    "key": "client_id",
+    "label": "Client ID",
+    "placeholder": "From the server-to-server credential",
+    "optional": true
+   },
+   {
+    "key": "client_secret",
+    "label": "Client Secret",
+    "placeholder": "From the server-to-server credential",
+    "secret": true,
+    "optional": true
+   },
+   {
+    "key": "token",
+    "label": "Legacy developer token",
+    "placeholder": "Alternative to the fields above",
+    "secret": true,
+    "optional": true
+   }
+  ],
+  "script": true,
+  "toolkit": "frame_io_v4"
+ },
+ {
+  "id": "deputy",
+  "name": "Deputy",
+  "kind": "key",
+  "about": "See the roster, who is working, timesheets, leave and wage cost, and draft shifts for you to publish.",
+  "how": [
+   "The token has the permissions of whoever made it, so make it as an admin if your agent should see every location. Your agent can read locations, staff, shifts, timesheets and leave, add draft shifts, and approve timesheets you name.",
+   "Drafts stay unpublished, so your staff hear nothing until you publish the roster in Deputy."
+  ],
+  "steps": [
+   "Sign in to Deputy as an admin and copy the address you signed in at (like https://yourbusiness.au.deputy.com) into Deputy address below.",
+   "Open your Deputy address followed by /exec/devapp/oauth_clients and click New OAuth Client.",
+   "Type Azaris as the Name and the Description and leave Logo Url blank. For Redirect Uri type http://localhost: Deputy requires one, but this connection doesn't use it. Click Save this OAuth Client.",
+   "Click Get an Access Token and copy it. Deputy shows it only once. Paste it into Access token below and click Connect."
+  ],
+  "link": {
+   "label": "Open Deputy",
+   "url": "https://once.deputy.com/my/"
+  },
+  "fields": [
+   {
+    "key": "url",
+    "label": "Deputy address",
+    "placeholder": "https://yourbusiness.au.deputy.com",
+    "url": true
+   },
+   {
+    "key": "token",
+    "label": "Access token",
+    "placeholder": "Deputy access token",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "deputy"
+ },
+ {
+  "id": "higgsfield",
+  "name": "Higgsfield",
+  "kind": "key",
+  "about": "Generate AI videos and images — cinematic DoP, Veo, Kling, Hailuo — from a prompt.",
+  "how": [
+   "A Higgsfield key has two parts, a key ID and a secret. Higgsfield shows the secret only once, when you create the key.",
+   "Generation runs on your Higgsfield account and uses its credits. Finished videos come back as links hosted by Higgsfield (kept at least 7 days) — save the ones you want to keep."
+  ],
+  "link": {
+   "label": "Higgsfield Console → API keys",
+   "url": "https://cloud.higgsfield.ai/api-keys"
+  },
+  "fields": [
+   {
+    "key": "key_id",
+    "label": "API key ID",
+    "placeholder": "Key ID",
+    "secret": true
+   },
+   {
+    "key": "key_secret",
+    "label": "API key secret",
+    "placeholder": "Key secret",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "higgsfield"
+ },
+ {
+  "id": "sprout_social",
+  "name": "Sprout Social",
+  "kind": "key",
+  "about": "Your Sprout Social analytics, Smart Inbox, Listening and draft posts.",
+  "how": [
+   "In Sprout Social, open Settings → Global Features → API and generate an API token. Sprout includes API access on its Advanced plan, and only users with API permission see that page. Your agent can then read profile and post analytics, Smart Inbox messages, Listening topics and cases, and save posts as drafts in Sprout for you to review. It never publishes a post or replies to anyone; you do that in Sprout."
+  ],
+  "link": {
+   "label": "About the Sprout Social API",
+   "url": "https://api.sproutsocial.com/docs/"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API token",
+    "placeholder": "Sprout Social API token",
+    "secret": true
+   },
+   {
+    "key": "customer_id",
+    "label": "Account ID",
+    "placeholder": "Found for you if you have one",
+    "optional": true
+   }
+  ],
+  "script": true,
+  "toolkit": "sprout_social"
+ },
+ {
+  "id": "tidycal",
+  "name": "TidyCal",
+  "kind": "key",
+  "about": "See your bookings and open times, and book, move or cancel meetings when you say so.",
+  "how": [
+   "In TidyCal, open Integrations → Advanced → Manage API keys, choose the Personal tokens tab and create a token. The API is included on every TidyCal plan, Free too.",
+   "Your agent can read your bookings, booking types, open times, contacts and payments. Booking someone in, rescheduling, cancelling, adding a guest, blocking time off and changing booking types each wait for your OK, because TidyCal emails the people involved and a cancel can't be undone. Paid booking types are still booked through your booking page."
+  ],
+  "link": {
+   "label": "Open TidyCal API keys",
+   "url": "https://tidycal.com/integrations/advanced"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "Personal access token",
+    "placeholder": "Paste your token",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "tidycal"
+ },
+ {
+  "id": "netlify",
+  "name": "Netlify",
+  "kind": "key",
+  "about": "Publish the sites your agent builds, check deploys, and read form submissions.",
+  "how": [
+   "In Netlify, open User settings → Applications, choose New access token under Personal access tokens, and copy the token. When it expires, paste a new one here. Your agent can then publish sites it builds to your Netlify account, check deploys, and read form submissions and environment variables. It asks for your yes before it deploys to a live site or changes a site's name, variables or access."
+  ],
+  "link": {
+   "label": "Create a token in Netlify",
+   "url": "https://app.netlify.com/user/applications#personal-access-tokens"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "Personal access token",
+    "placeholder": "Netlify personal access token",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "toolkit": "netlify_mcp"
+ },
+ {
+  "id": "supabase",
+  "name": "Supabase",
+  "kind": "key",
+  "about": "Query your project's database, scoped to one project ref. Read-only unless you allow writes.",
+  "more": "Your agents get a set of Supabase tools for each project, named after it, each with its own read-only or write access (up to 5 projects).",
+  "link": {
+   "label": "Supabase → Account → Access Tokens",
+   "url": "https://supabase.com/dashboard/account/tokens"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Personal access token",
+    "placeholder": "sbp_…",
+    "secret": true
+   },
+   {
+    "key": "project_ref",
+    "label": "Project ref",
+    "help": "Project Settings → General → Reference ID",
+    "placeholder": "e.g. abcdefghijklmnopqrst"
+   }
+  ],
+  "mcp": "https://mcp.supabase.com/mcp?project_ref={project_ref}&read_only=true",
+  "mcpAllowed": "https://mcp.supabase.com/mcp?project_ref={project_ref}&features=database,docs,debugging,development",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  },
+  "max": 5,
+  "noun": "project",
+  "example": "Production",
+  "label": "project_ref",
+  "switch": {
+   "label": "Allow writes",
+   "on": "Your agent can insert, update and delete rows and change tables in this project. Changes are permanent, so back up important data first.",
+   "off": "Your agent can read tables and run queries in this project but can't change anything."
+  },
+  "toolkit": "supabase"
+ },
+ {
+  "id": "gohighlevel",
+  "name": "GoHighLevel",
+  "kind": "key",
+  "about": "Contacts, conversations, opportunities, calendars, invoices, and more — for each sub-account you connect.",
+  "link": {
+   "label": "Sub-account → Settings → Business Profile → Location ID",
+   "url": "https://help.gohighlevel.com/support/solutions/articles/48001204848-how-do-i-find-my-client-s-location-id-"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Private integration token",
+    "placeholder": "pit-…",
+    "help": "Sub-account → Settings → Private Integrations → create a token with only the scopes your agent needs",
+    "secret": true
+   },
+   {
+    "key": "location_id",
+    "label": "Location ID"
+   }
+  ],
+  "mcp": "https://services.leadconnectorhq.com/mcp/openai/v2/",
+  "headers": {
+   "Authorization": "Bearer {token}",
+   "locationId": "{location_id}"
+  },
+  "max": 5,
+  "noun": "sub-account",
+  "example": "Main clinic",
+  "deny": [
+   "list_locations",
+   "list-locations"
+  ],
+  "switch": {
+   "label": "Allow deleting and clearing",
+   "on": "Your agent can delete data, such as a contact, a conversation or an opportunity. It asks you before each one.",
+   "off": "Off by default. Your agent can't delete data, such as a contact, a conversation or an opportunity."
+  },
+  "guardDeletes": true,
+  "toolkit": "highlevel_location"
+ },
+ {
+  "id": "buffer",
+  "name": "Buffer",
+  "kind": "key",
+  "about": "Queue and schedule posts to your Buffer channels, keep drafts and ideas, and see how posts do.",
+  "how": [
+   "In Buffer, open Settings → API and create an API key. It works on every Buffer plan, Free included, and opens your whole Buffer account: every organization and channel in it. Your agent can then queue, schedule, edit and draft posts on your Buffer channels, capture ideas, use your post templates, and read post analytics. It shows you every post and waits for your yes before anything is scheduled, published or deleted. Buffer limits API requests per account (600 a day on Free), shared with any other tools using your keys."
+  ],
+  "link": {
+   "label": "Get your API key in Buffer",
+   "url": "https://publish.buffer.com/settings/api"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "API key",
+    "placeholder": "Buffer API key",
+    "secret": true
+   }
+  ],
+  "mcp": "https://mcp.buffer.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  },
+  "askWrites": true,
+  "toolkit": "buffer"
+ },
+ {
+  "id": "cloudways",
+  "name": "Cloudways",
+  "kind": "key",
+  "about": "Your Cloudways servers, sites, backups, staging, deploys and monitoring, and hosting changes you approve.",
+  "how": [
+   "Sign in to Cloudways as the account's primary owner, open API Integration from the profile menu and choose Create Access Token. Start with Read-Only, which is for looking, not changing; what it reads can include your servers' logins. For changes, pick Limited Access with just the areas you want; avoid Full Access, which can also delete servers. Cloudways shows the token only once, so copy it straight here. Your agent tells you about each change first and makes it only after you say yes. When the token expires, create a new one and paste it here."
+  ],
+  "link": {
+   "label": "Open API Integration in Cloudways",
+   "url": "https://unified.cloudways.com/api"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Access token",
+    "placeholder": "Paste your Cloudways access token",
+    "secret": true
+   }
+  ],
+  "mcp": "https://mcp.cloudways.com/mcp/",
+  "headers": {
+   "X-Access-Token": "{token}"
+  },
+  "askWrites": true
+ },
+ {
+  "id": "zapier",
+  "name": "Zapier",
+  "kind": "key",
+  "about": "Run actions in the apps connected to your Zapier, and check or reconnect those app connections.",
+  "how": [
+   "At mcp.zapier.com, click Add MCP server and choose Other. Keep the server in Agentic mode, so your agent can find and add actions itself. Open its Settings tab, click Generate token, and paste the token or the Connection URL here. Zapier shows it only once. Your agent can then run actions in every app connected to your Zapier, and send you a link when one needs reconnecting. Each action it runs uses tasks from your Zapier plan. It waits for your yes before anything that would send, post, change or delete.",
+   "Zapier doesn't let AI tools read your Zaps' run history or edit Zaps. Zapier still emails you when a Zap fails, and Zaps are fixed at zapier.com."
+  ],
+  "link": {
+   "label": "Open Zapier MCP",
+   "url": "https://mcp.zapier.com"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "Connection token",
+    "placeholder": "Token or Connection URL",
+    "secret": true
+   }
+  ],
+  "mcp": "https://mcp.zapier.com/api/v1/connect",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  },
+  "askWrites": true
+ },
+ {
+  "id": "justcall",
+  "name": "JustCall",
+  "kind": "key",
+  "about": "Calls, missed calls, AI call summaries, texts and WhatsApp from your JustCall business phone.",
+  "how": [
+   "In JustCall, open your profile menu → APIs and Webhooks and copy the API key and the API secret. JustCall's API needs a Team plan or higher. Your agent can then read your calls, call summaries and transcripts, texts and WhatsApp threads, contacts and call stats, and send a text or WhatsApp message once it has shown you the exact message and you've said yes. Texts use your JustCall credits. AI voice-agent calls, blacklists, Sales Dialer campaigns and webhooks stay in JustCall."
+  ],
+  "link": {
+   "label": "Where to find your API key and secret",
+   "url": "https://developer.justcall.io/docs/authentication"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "JustCall API key",
+    "secret": true
+   },
+   {
+    "key": "api_secret",
+    "label": "API secret",
+    "placeholder": "JustCall API secret",
+    "secret": true
+   }
+  ],
+  "mcp": "https://mcp.justcall.host/mcp",
+  "headers": {
+   "Authorization": "Bearer {api_key}:{api_secret}"
+  },
+  "check": {
+   "url": "https://api.justcall.io/v2.1/users?per_page=1",
+   "headers": {
+    "Authorization": "{api_key}:{api_secret}"
+   }
+  },
+  "deny": [
+   "create_voice_agent_call",
+   "add_contacts_blacklist",
+   "add_salesdialer_contacts_dnca",
+   "import_salesdialer_contacts",
+   "create_salesdialer_campaign",
+   "update_salesdialer_campaign",
+   "add_salesdialer_campaign_contact",
+   "create_webhook",
+   "update_user_availability",
+   "create_campaign",
+   "update_campaign"
+  ],
+  "ask": [
+   "send_sms_mms",
+   "send_sms",
+   "send_whatsapp_message"
+  ]
+ },
+ {
+  "id": "revenuecat",
+  "name": "RevenueCat",
+  "kind": "key",
+  "about": "Your app's subscription revenue, MRR, trials and churn, plus customers, products, offerings and paywalls.",
+  "how": [
+   "In RevenueCat, open your project's API keys page, choose + New secret API key and pick API version 2. The key's access is what your agent gets: read-only covers reports and customer lookups, and read and write lets it set up products, offerings and paywalls too. Your agent asks you first before it changes App Store Connect or Google Play, gives a customer free access, or changes what your live app shows (publishing a paywall, offerings, targeting, experiments). Webhooks and how customers sign in stay in RevenueCat."
+  ],
+  "link": {
+   "label": "Where to create a secret API key",
+   "url": "https://www.revenuecat.com/docs/projects/authentication"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "Secret API key",
+    "placeholder": "sk_…",
+    "secret": true
+   }
+  ],
+  "mcp": "https://mcp.revenuecat.ai/mcp",
+  "headers": {
+   "Authorization": "Bearer {api_key}"
+  },
+  "check": {
+   "url": "https://api.revenuecat.com/v2/projects?limit=1",
+   "headers": {
+    "Authorization": "Bearer {api_key}"
+   }
+  },
+  "deny": [
+   "create-webhook-integration",
+   "update-webhook-integration",
+   "delete-webhook-integration",
+   "create-iam-authentication-method",
+   "update-iam-authentication-method",
+   "delete-iam-authentication-method",
+   "update-iam-settings"
+  ],
+  "ask": [
+   "apply-product-store-state-plan",
+   "submit-products-to-store",
+   "set-product-store-state",
+   "create-product-prices",
+   "equalize-subscription-prices",
+   "grant-customer-entitlement",
+   "assign-customer-offering",
+   "publish-paywall",
+   "unpublish-paywall",
+   "attach-offering-to-paywall",
+   "detach-offering-from-paywall",
+   "update-offering",
+   "archive-offering",
+   "unarchive-offering",
+   "create-packages",
+   "attach-products-to-package",
+   "detach-products-from-package",
+   "delete-package-from-offering",
+   "create-targeting-rule",
+   "update-targeting-rule",
+   "delete-targeting-rule",
+   "update-audience",
+   "start-experiment",
+   "pause-experiment",
+   "resume-experiment",
+   "stop-experiment",
+   "update-experiment",
+   "attach-products-to-entitlement",
+   "detach-products-from-entitlement",
+   "archive-entitlement",
+   "unarchive-entitlement",
+   "update-product",
+   "archive-product",
+   "unarchive-product",
+   "update-app",
+   "update-project-ui-config",
+   "update-virtual-currency",
+   "archive-virtual-currency",
+   "unarchive-virtual-currency"
+  ]
+ },
+ {
+  "id": "etoro",
+  "name": "eToro",
+  "kind": "key",
+  "about": "Your eToro portfolio, positions, profit and loss, trading history, watchlists and prices, and trades you approve.",
+  "how": [
+   "In eToro, open Settings → Trading → API Key Management, choose Create New Key and confirm with the code eToro texts you. Pick Read if your agent should only see your account, or Write to let it place and close trades. Each key works on Real or Demo; Demo is a good first try with virtual money. With a Write key your agent shows you each trade first and places or closes it only after you say yes. Real-money trading needs a verified eToro account."
+  ],
+  "link": {
+   "label": "How to create an eToro API key",
+   "url": "https://api-portal.etoro.com/core/getting-started/authentication"
+  },
+  "fields": [
+   {
+    "key": "user_key",
+    "label": "User key",
+    "placeholder": "Paste your eToro user key",
+    "secret": true
+   },
+   {
+    "key": "app_key",
+    "label": "Application key",
+    "placeholder": "From eToro's API portal",
+    "secret": true
+   }
+  ],
+  "mcp": "https://mcp.public-api.etoro.com",
+  "headers": {
+   "x-user-key": "{user_key}",
+   "x-api-key": "{app_key}",
+   "x-request-id": "{uuid}"
+  },
+  "check": {
+   "url": "https://public-api.etoro.com/api/v1/me",
+   "headers": {
+    "x-user-key": "{user_key}",
+    "x-api-key": "{app_key}",
+    "x-request-id": "{uuid}"
+   }
+  },
+  "ask": [
+   "place-trade",
+   "place-close",
+   "execute-write"
+  ],
+  "money": true
+ },
+ {
+  "id": "outscraper",
+  "name": "Outscraper",
+  "kind": "key",
+  "about": "Find business leads on Google Maps and fill in their emails, phones and company details.",
+  "how": [
+   "In Outscraper, open your profile and copy the API key. Your agent can then search Google Maps for businesses, pull reviews, and find emails, phones and company details for a lead list. Outscraper bills each record to your Outscraper account, so your agent starts with small pulls and asks before large ones."
+  ],
+  "link": {
+   "label": "Open your Outscraper profile",
+   "url": "https://app.outscraper.com/profile"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "Outscraper API key",
+    "secret": true
+   }
+  ],
+  "mcp": "https://mcp.outscraper.com/mcp",
+  "headers": {
+   "X-OUTSCRAPER-API-KEY": "{api_key}"
+  },
+  "check": {
+   "url": "https://api.outscraper.com/profile/balance",
+   "headers": {
+    "X-API-KEY": "{api_key}"
+   }
+  }
+ },
+ {
+  "id": "blotato",
+  "name": "Blotato",
+  "kind": "key",
+  "about": "Post and schedule to your social accounts, see how posts do, and answer Instagram and Facebook comments and DMs.",
+  "how": [
+   "In Blotato, open Settings → API and copy your API key. API access needs a paid Blotato plan; the free trial doesn't include it. Your agent can then post and schedule to the social accounts you've connected in Blotato, read how posts did, make images and videos from Blotato's templates, and answer Instagram and Facebook comments and DMs. It shows you every post, comment and message and waits for your yes before anything goes out."
+  ],
+  "link": {
+   "label": "Get your API key in Blotato",
+   "url": "https://my.blotato.com/settings/api"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "Blotato API key",
+    "secret": true
+   }
+  ],
+  "mcp": "https://mcp.blotato.com/mcp",
+  "headers": {
+   "blotato-api-key": "{api_key}"
+  },
+  "check": {
+   "url": "https://backend.blotato.com/v2/users/me/accounts",
+   "headers": {
+    "blotato-api-key": "{api_key}"
+   }
+  },
+  "askWrites": true
+ },
+ {
+  "id": "commas",
+  "name": "Commas",
+  "kind": "key",
+  "about": "Your Commas sales, customers, subscriptions, discount codes and invoices.",
+  "how": [
+   "In your Commas dashboard, open Account → API Keys and copy a live key (FanBasis is Commas' former name). Your agent can then look up sales, customers and subscribers, and manage discount codes, payment links and invoices. Anything that moves money, like a charge, refund or cancellation, waits for your yes first."
+  ],
+  "link": {
+   "label": "Where to find your API key",
+   "url": "https://commasdocs.com/"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "Commas API key",
+    "secret": true
+   }
+  ],
+  "mcp": "https://hearty-flow-production.up.railway.app/mcp",
+  "headers": {
+   "x-api-key": "{api_key}"
+  },
+  "check": {
+   "url": "https://www.fanbasis.com/public-api/products?per_page=1",
+   "headers": {
+    "x-api-key": "{api_key}"
+   }
+  },
+  "money": true
+ },
+ {
+  "id": "home_assistant",
+  "name": "Home Assistant",
+  "kind": "key",
+  "about": "Lights, speakers, blinds, climate and more in your home, by chat or voice.",
+  "how": [
+   "Your Home Assistant must be reachable from the internet: Home Assistant Cloud gives you an address like https://your-id.ui.nabu.casa, or use your own https reverse proxy or tunnel. In Home Assistant, add the Model Context Protocol Server integration (Settings → Devices & services; Home Assistant 2025.11 or newer), expose the devices your agent may control under Settings → Voice assistants, then create a long-lived access token from your profile → Security."
+  ],
+  "link": {
+   "label": "Setting up the MCP Server in Home Assistant",
+   "url": "https://www.home-assistant.io/integrations/mcp_server/"
+  },
+  "fields": [
+   {
+    "key": "url",
+    "label": "Home Assistant URL",
+    "placeholder": "https://your-id.ui.nabu.casa",
+    "url": true
+   },
+   {
+    "key": "token",
+    "label": "Long-lived access token",
+    "placeholder": "Long-lived access token",
+    "secret": true
+   }
+  ],
+  "mcp": "{url}/api/mcp",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  },
+  "check": {
+   "url": "{url}/api/config",
+   "headers": {
+    "Authorization": "Bearer {token}"
+   }
+  }
+ },
+ {
+  "id": "link",
+  "name": "Link — Agent payments",
+  "kind": "key",
+  "about": "Let this agent make one-time purchases with your Link wallet.",
+  "how": [
+   "Link's agent payments are part of Azaris on azaris.ai. Here you can connect an MCP server you trust that works with Link: paste its public HTTPS address and, if it has one, its token.",
+   "You're asked before every payment."
+  ],
+  "link": {
+   "label": "link.com",
+   "url": "https://www.link.com/"
+  },
+  "fields": [
+   {
+    "key": "url",
+    "label": "MCP server address",
+    "placeholder": "https://…",
+    "secret": true,
+    "url": true
+   },
+   {
+    "key": "token",
+    "label": "Bearer token",
+    "secret": true,
+    "optional": true
+   }
+  ],
+  "mcp": "{url}",
+  "headers": {
+   "Authorization": "Bearer {token}"
+  },
+  "askWrites": true,
+  "money": true
+ },
+ {
+  "id": "rfms",
+  "name": "RFMS",
+  "kind": "key",
+  "about": "See your RFMS orders and quotes, purchase orders and receiving, gross profit, inventory, Schedule Pro installs and payments.",
+  "how": [
+   "Your agent reads what the key's RFMS user can see. RFMS keys can also make changes, so Azaris keeps your agent to reading: it can't change anything in RFMS unless you allow it below. For tighter control, ask Cyncly to tie the key to an RFMS user with limited rights. If you regenerate the key in RFMS, paste the new one here."
+  ],
+  "steps": [
+   "Sign in to RFMS Online Services as an admin and open the RFMS Online section.",
+   "Press the API button in the toolbar to generate or view your Store API Credentials.",
+   "Copy the whole Store Queue and the API Key and paste them here."
+  ],
+  "link": {
+   "label": "Open RFMS Online Services",
+   "url": "https://online.rfms.com"
+  },
+  "fields": [
+   {
+    "key": "store_queue",
+    "label": "Store Queue",
+    "placeholder": "RFMS Store Queue"
+   },
+   {
+    "key": "api_key",
+    "label": "API Key",
+    "placeholder": "RFMS API Key",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "switch": {
+   "label": "Allow changes in RFMS",
+   "on": "Your agent can add notes and remarks, edit order headers, turn quotes into orders, set Schedule Pro job status and notes, and record payments already taken. It asks you before each one.",
+   "off": "Off: your agent can't change anything in RFMS. Reading orders, purchase orders, inventory, schedules and payments works either way."
+  }
+ },
+ {
+  "id": "motive",
+  "name": "Motive",
+  "kind": "key",
+  "about": "See where your trucks are, your drivers' hours of service, DVIRs, fault codes and IFTA miles from Motive (formerly KeepTruckin).",
+  "how": [
+   "A Motive API key reads your whole fleet: truck locations, hours of service, inspections, fault codes, safety and idling events, IFTA and fuel. Azaris keeps your agent to reading unless you allow driver messages below. Deleting the key in Motive cuts your agent off."
+  ],
+  "steps": [
+   "Sign in to the Motive Dashboard as a fleet admin (fleet managers and drivers can't make API keys).",
+   "Click the admin icon at the bottom of the menu, open Developers, and choose Create an API Key. Leave Test Mode off.",
+   "Copy the key and paste it here."
+  ],
+  "link": {
+   "label": "Open the Motive Dashboard",
+   "url": "https://app.gomotive.com/"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "Motive API key",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "switch": {
+   "label": "Allow messages to drivers",
+   "on": "Your agent can message drivers in the Motive Driver app. Messages come from your fleet's admin account, so it asks you before each one.",
+   "off": "Off: your agent can't message drivers. Reading the fleet works either way."
+  },
+  "max": 5,
+  "noun": "fleet",
+  "example": "Heavy Haul",
+  "more": "Run more than one company in Motive? Each company has its own API key: add each one here, up to 5."
+ },
+ {
+  "id": "samsara",
+  "name": "Samsara",
+  "kind": "key",
+  "about": "See where your vehicles are, drivers' hours of service, DVIRs and defects, fault codes, dashcam safety events, fuel and IFTA miles from Samsara.",
+  "how": [
+   "Your agent only reads Samsara: it never changes anything there, whatever the token allows. A token limited to some tags shows only those vehicles and drivers. Deleting the token in Samsara cuts your agent off."
+  ],
+  "steps": [
+   "Sign in to your Samsara dashboard as an admin (US, EU or Canada all work).",
+   "Go to Settings → API Tokens and choose Add an API Token. Give it a name like Azaris.",
+   "Tick Read for what your agent should see (vehicles, drivers, compliance/ELD, DVIRs and defects, safety events, fuel, IFTA, routes, tags). Leave every Write box off.",
+   "Copy the token and paste it here."
+  ],
+  "link": {
+   "label": "Open the Samsara dashboard",
+   "url": "https://cloud.samsara.com/"
+  },
+  "fields": [
+   {
+    "key": "token",
+    "label": "API token",
+    "placeholder": "samsara_api_…",
+    "secret": true
+   },
+   {
+    "key": "region",
+    "label": "Region",
+    "options": [
+     "us",
+     "eu",
+     "ca"
+    ],
+    "optional": true,
+    "optionLabels": [
+     "US",
+     "EU",
+     "Canada"
+    ]
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "kitchen",
+  "name": "Kitchen",
+  "kind": "key",
+  "about": "Read client conversations in your Kitchen portal and leave draft replies as team-only notes.",
+  "how": [
+   "In Kitchen, open Settings → API and create a token, ideally from an owner or admin account so it can see every client. Paste it with your workspace address. Your agent can then read client conversations, clients, folders, and tasks, and post draft replies as notes, which Kitchen never shows to clients. It cannot send messages to clients; you send them from Kitchen."
+  ],
+  "link": {
+   "label": "About Kitchen API tokens",
+   "url": "https://developer.kitchen.co/intro/authentication/"
+  },
+  "fields": [
+   {
+    "key": "url",
+    "label": "Workspace address",
+    "placeholder": "https://yourfirm.kitchen.co",
+    "url": true
+   },
+   {
+    "key": "token",
+    "label": "API token",
+    "placeholder": "Kitchen API token",
+    "secret": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "thrivecart",
+  "name": "ThriveCart",
+  "kind": "key",
+  "about": "See your ThriveCart sales, free sign-ups, subscriptions and customers.",
+  "how": [
+   "In ThriveCart, open Settings → API & webhooks → API tokens and create an API key. Your agent can then read transactions, customers and their subscriptions, products and affiliates. It is read-only: refunds, cancelling or pausing a subscription, and customer changes stay with you in ThriveCart."
+  ],
+  "link": {
+   "label": "About ThriveCart API keys",
+   "url": "https://developers.thrivecart.com/documentation/intro/authentication-via-api-key/"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "ThriveCart API key",
+    "secret": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "toast",
+  "name": "Toast",
+  "kind": "key",
+  "about": "See your restaurant's sales, orders, best sellers, labor, staff schedule, menu and 86'd items from Toast.",
+  "how": [
+   "In Toast Web, open Integrations → Toast API access → Manage credentials and create Standard API credentials. Pick the locations your agent should see and the read scopes (at least orders:read and restaurants:read; add labor, menus, stock, cash management and config for the rest). Paste the client ID, the client secret, and the location GUIDs from the credentials page or Toast's confirmation email. Standard API access comes with Toast's Restaurant Management Essentials plan in the US; otherwise ask your Toast rep. It is read-only: your agent can report on sales, orders, labor and menus, but can't change anything in Toast."
+  ],
+  "link": {
+   "label": "How to create Toast API credentials",
+   "url": "https://doc.toasttab.com/doc/devguide/devApiAccessCredentials.html"
+  },
+  "fields": [
+   {
+    "key": "client_id",
+    "label": "Client ID",
+    "placeholder": "Toast client ID"
+   },
+   {
+    "key": "client_secret",
+    "label": "Client secret",
+    "placeholder": "Toast client secret",
+    "secret": true
+   },
+   {
+    "key": "restaurant_guid",
+    "label": "Location GUIDs",
+    "placeholder": "One per line, or paste the list from Toast's email",
+    "multiline": true
+   },
+   {
+    "key": "api_url",
+    "label": "API access URL",
+    "placeholder": "https://ws-api.toasttab.com",
+    "optional": true
+   }
+  ],
+  "script": true,
+  "max": 5,
+  "noun": "location",
+  "example": "Downtown"
+ },
+ {
+  "id": "walmart",
+  "name": "Walmart Marketplace",
+  "kind": "key",
+  "about": "See your Walmart Seller Center orders, returns and refunds, and the payout reports with every commission and fee.",
+  "how": [
+   "Your agent reports on orders, returns, refunds, payouts and fees. Walmart's seller keys always carry full access, so Azaris keeps your agent to reading: it can't change anything in Walmart unless you allow it below. Listings, prices and inventory stay in Seller Center. If you ever reset the key in Walmart, paste the new one here."
+  ],
+  "steps": [
+   "In Seller Center, scroll to the bottom of the left menu and open API → Consumer ID and Private Keys. The page is titled API Integration.",
+   "Click the blue API Key Management button. It opens Walmart's Developer Portal; sign in with your Seller Center login if asked.",
+   "Under Production Keys, find your own key pair, the one with a lock icon.",
+   "Copy its Client ID and Client Secret and paste them here."
+  ],
+  "link": {
+   "label": "Open API Integration in Seller Center",
+   "url": "https://seller.walmart.com/api-key"
+  },
+  "fields": [
+   {
+    "key": "client_id",
+    "label": "Client ID",
+    "placeholder": "Walmart Client ID"
+   },
+   {
+    "key": "client_secret",
+    "label": "Client Secret",
+    "placeholder": "Walmart Client Secret",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "switch": {
+   "label": "Allow order and refund changes",
+   "on": "Your agent can acknowledge orders, mark them shipped with tracking, cancel order lines, and refund orders and returns. These reach your customers and move money, so it asks you before each one.",
+   "off": "Off: your agent can't acknowledge, ship, cancel or refund anything. Reading orders, returns and payouts works either way."
+  }
+ },
+ {
+  "id": "woocommerce",
+  "name": "WooCommerce",
+  "kind": "key",
+  "about": "See your WordPress store's orders, daily sales, best sellers and stock, straight from WooCommerce instead of through the browser.",
+  "how": [
+   "With a Read key your agent can only look: it can't change orders, refunds, products or prices. You can revoke the key on the same page at any time. If your site uses Cloudflare or a security plugin and the check is blocked, allow requests to /wp-json/wc/."
+  ],
+  "steps": [
+   "In WordPress, go to WooCommerce → Settings → Advanced → REST API and click Add key.",
+   "Name it \"Azaris\", pick an Administrator or Shop Manager as the user, and set Permissions to Read.",
+   "Click Generate API key and paste the consumer key and consumer secret here. WooCommerce shows the secret only once."
+  ],
+  "link": {
+   "label": "About WooCommerce API keys",
+   "url": "https://woocommerce.com/document/woocommerce-rest-api/"
+  },
+  "fields": [
+   {
+    "key": "url",
+    "label": "Store URL",
+    "placeholder": "https://yourstore.com",
+    "url": true
+   },
+   {
+    "key": "consumer_key",
+    "label": "Consumer key",
+    "placeholder": "ck_…",
+    "secret": true
+   },
+   {
+    "key": "consumer_secret",
+    "label": "Consumer secret",
+    "placeholder": "cs_…",
+    "secret": true
+   }
+  ],
+  "script": true,
+  "max": 5,
+  "noun": "store",
+  "example": "Wholesale",
+  "label": "url",
+  "more": "Run more than one WooCommerce store? Each store has its own REST API key: add each one here, up to 5."
+ },
+ {
+  "id": "veloce",
+  "name": "Veloce",
+  "kind": "key",
+  "about": "See your restaurant's Veloce sales by location, department, item, hour and payment type, plus invoices, voids and refunds, from Veloce Cloud.",
+  "how": [
+   "Use a separate Veloce Cloud user rather than your own login, so you can change its password or remove it at any time without affecting yours. Your agent can only read reports: it can't change menus, prices or anything on your POS. If Veloce Cloud won't accept a login that works on the website, ask your Veloce dealer to enable API access for that user."
+  ],
+  "steps": [
+   "Sign in to Veloce Cloud ([app.posveloce.com](https://app.posveloce.com)) as an admin and add a user for your agent, such as reports@yourrestaurant.com.",
+   "Give that user access to your locations only.",
+   "Enter that user's email and password here."
+  ],
+  "link": {
+   "label": "Open Veloce Cloud",
+   "url": "https://app.posveloce.com"
+  },
+  "fields": [
+   {
+    "key": "email",
+    "label": "Veloce Cloud email",
+    "placeholder": "reports@yourrestaurant.com"
+   },
+   {
+    "key": "password",
+    "label": "Password",
+    "placeholder": "Veloce Cloud password",
+    "secret": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "fullbay",
+  "name": "Fullbay",
+  "kind": "key",
+  "about": "See your repair shop's invoices, counter sales, payments, credits and vendor bills, and look up customer units in Fullbay.",
+  "how": [
+   "Your agent only reads Fullbay, and Fullbay's API only covers accounting: invoices, counter sales, payments, adjustments, credits and vendor bills. Work orders, estimates and the schedule stay in Fullbay. Generating a new key in Fullbay cuts your agent off until you paste it here.",
+   "Fullbay ties each key to one internet address. Give Fullbay this computer's public IPv4 address."
+  ],
+  "steps": [
+   "Sign in to Fullbay as an admin and open Fullbay Connect.",
+   "On the API card, click the gear and choose Generate New Key. (No API card? Ask Fullbay support to turn on API access for your shop.)",
+   "Copy the key and paste it here."
+  ],
+  "link": {
+   "label": "Open Fullbay",
+   "url": "https://app.fullbay.com/"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    "secret": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "kalshi",
+  "name": "Kalshi",
+  "kind": "key",
+  "about": "Look up prediction-market odds and check your Kalshi balance, positions and orders. Placing orders is off unless you allow it.",
+  "how": [
+   "A Kalshi API key can read and trade your whole account. Azaris keeps your agent to reading unless you allow orders below. Deleting the key in Kalshi cuts your agent off."
+  ],
+  "steps": [
+   "Sign in to Kalshi, click your profile icon (top right) and open Account Settings.",
+   "Under API Keys, choose Create New API Key. Kalshi shows a Key ID and downloads a private key file once; keep that file.",
+   "Paste the Key ID, then open the private key file in a text editor and paste all of it, including the BEGIN and END lines."
+  ],
+  "link": {
+   "label": "Open Kalshi Account Settings",
+   "url": "https://kalshi.com/account/profile"
+  },
+  "fields": [
+   {
+    "key": "key_id",
+    "label": "Key ID",
+    "placeholder": "e.g. a952bcbe-ec3b-4b5b-b8f9-11dae589608c"
+   },
+   {
+    "key": "private_key",
+    "label": "Private key",
+    "placeholder": "The whole text of your key file",
+    "secret": true,
+    "multiline": true
+   },
+   {
+    "key": "trade_mode",
+    "label": "Trading",
+    "options": ["ask", "auto"],
+    "optionLabels": ["Ask me before each order", "Trade on its own, within limits"],
+    "optionHelp": ["", "Your agent picks and places orders without asking you. Each buy, fees included, stays under the per-order limit, and the buys it places stay under the 24-hour limit. Selling what you hold and cancelling don't count. It tells you what it traded."],
+    "when": "allow=yes"
+   },
+   {
+    "key": "max_order",
+    "label": "Most per order ($)",
+    "placeholder": "25",
+    "optional": true,
+    "when": "trade_mode=auto"
+   },
+   {
+    "key": "max_day",
+    "label": "Most per 24 hours ($)",
+    "placeholder": "100",
+    "optional": true,
+    "when": "trade_mode=auto"
+   }
+  ],
+  "script": true,
+  "switch": {
+   "label": "Allow placing and cancelling orders",
+   "on": "Your agent can place and cancel orders with your Kalshi money. Unless you let it trade on its own, it shows you the market, side, count and price and asks before each one.",
+   "off": "Off: your agent can't trade. Looking up markets and your account works either way."
+  }
+ },
+ {
+  "id": "letsbook",
+  "name": "Let's Book",
+  "kind": "key",
+  "about": "See your boat reservations and availability, and book, change or cancel reservations when you say so.",
+  "how": [
+   "In the Let's Book dashboard, open Integrations and create an API key, then paste the whole key here. The API is included on Let's Book's paid plans.",
+   "Your agent can read your bookings, availability per dock and boat model, blockouts, customers and products, and add staff notes and labels. Making, changing, confirming and cancelling bookings each wait for your OK, because they change live reservations, can email your customer, and a cancel can't be undone. Refunds stay in Let's Book."
+  ],
+  "link": {
+   "label": "Open Let's Book integrations",
+   "url": "https://dashboard.letsbook.app/integrations"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "Paste your API key",
+    "secret": true
+   },
+   {
+    "key": "organisation_id",
+    "label": "Organisation ID",
+    "placeholder": "Only if the key reaches several",
+    "optional": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "pikzels",
+  "name": "Pikzels",
+  "kind": "key",
+  "about": "Make, recreate, edit and score YouTube thumbnails, with your face in them, and get title ideas.",
+  "how": [
+   "In Pikzels, open the API dashboard at app.pikzels.com/platform and create an API key (it starts with pkz_). Your agent can then make thumbnails from an idea or a YouTube video, edit and score them, write titles, and train a persona of your face from three photos.",
+   "Every thumbnail, score and title is paid from your Pikzels API balance, which is separate from a Pikzels web plan. Your agent makes one thumbnail at a time and asks before training a persona. Personas and styles from the Pikzels web app can't be used through the API, so your agent trains its own."
+  ],
+  "link": {
+   "label": "About Pikzels API keys",
+   "url": "https://docs.pikzels.com/quickstart"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "pkz_…",
+    "secret": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "crayo",
+  "name": "Crayo",
+  "kind": "key",
+  "about": "Turn long videos into captioned vertical shorts with AutoClip, render them, and make voiceovers and images.",
+  "how": [
+   "In Crayo, open the developer console at crayo.ai/developers and create an API key. Crayo shows it only once, so copy it then. Your agent can then bring in a long video from a link, cut it into shorts with AutoClip, render clips, and make voiceovers and images.",
+   "Crayo has no free plan. AutoClip, renders, voiceovers and images spend the credits on your paid Crayo plan, so a free account can connect but can't make anything. Your agent waits for your yes before AutoClip, a render or a voiceover, and runs one job at a time."
+  ],
+  "link": {
+   "label": "About the Crayo API",
+   "url": "https://crayo.ai/features/api"
+  },
+  "fields": [
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "Paste your Crayo API key",
+    "secret": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "asi_smartlink",
+  "name": "ASI SmartLink",
+  "kind": "key",
+  "about": "ESP promo product search, supplier lookups, and distributor net pricing.",
+  "how": [
+   "Register an application in the ASI SmartLink Developer Console (requires an ASI distributor membership), then paste its application ID and secret. Access is read-only: product search, product detail with quantity-break pricing, suppliers, and decorators."
+  ],
+  "link": {
+   "label": "ASI SmartLink Developer Console",
+   "url": "https://developers.asicentral.com/Smartlink/Console"
+  },
+  "fields": [
+   {
+    "key": "client_id",
+    "label": "Application ID",
+    "placeholder": "SmartLink application ID / API key"
+   },
+   {
+    "key": "client_secret",
+    "label": "Application secret",
+    "placeholder": "SmartLink application secret",
+    "secret": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "n8n",
+  "name": "n8n",
+  "kind": "key",
+  "about": "Build, run, and debug workflows on your n8n instance.",
+  "how": [
+   "In n8n, open Settings → n8n API and create an API key (the API is not available on n8n Cloud free trials). Paste the key and your instance URL. Your agent can then list, build, edit, activate, and run workflows, read executions, and fire webhook triggers."
+  ],
+  "link": {
+   "label": "How to create an n8n API key",
+   "url": "https://docs.n8n.io/api/authentication/"
+  },
+  "fields": [
+   {
+    "key": "url",
+    "label": "Instance URL",
+    "placeholder": "https://your-workspace.app.n8n.cloud",
+    "url": true
+   },
+   {
+    "key": "api_key",
+    "label": "API key",
+    "placeholder": "n8n API key",
+    "secret": true
+   }
+  ],
+  "script": true
+ },
+ {
+  "id": "structured",
+  "name": "Structured",
+  "kind": "oauth",
+  "about": "See and plan your day in Structured.",
+  "how": [
+   "Sign in with your Structured Cloud email and the 6-digit code Structured sends you, and your agent can see your schedule and inbox, add tasks, move or rename them, and mark them done, all in your own timezone. It checks with you before it deletes a task. Needs Structured Cloud sync turned on; recurring tasks need Structured Pro."
+  ],
+  "link": {
+   "label": "structured.app",
+   "url": "https://structured.app"
+  },
+  "mcp": "https://mcp.structured.app/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.structured.app/mcp",
+   "scopes": [
+    "email"
+   ]
+  }
+ },
+ {
+  "id": "cognitoforms",
+  "name": "Cognito Forms",
+  "kind": "oauth",
+  "about": "Look up, add and update entries in your forms, and draft new forms.",
+  "how": [
+   "Sign in to Cognito Forms and your agent can look up, add and update entries, and draft new forms. It asks you before it deletes an entry or opens or closes a form.",
+   "On Cognito's page, pick your organization, choose Other (and New Connection, if it asks) and name it Azaris. You need to be an administrator, on a Cognito plan that includes the MCP connector, and every call counts toward your organization's monthly API requests. The connection lasts until you remove it here or under Organization Settings → Integrations in Cognito."
+  ],
+  "link": {
+   "label": "cognitoforms.com",
+   "url": "https://www.cognitoforms.com/support/1038/data-integration/mcp-connector"
+  },
+  "mcp": "https://mcp.cognitoforms.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.cognitoforms.com",
+   "authorize": "https://www.cognitoforms.com/api-connection",
+   "token": "https://www.cognitoforms.com/svc/integration/oauth/access-token"
+  },
+  "deny": [
+   "provide_mcp_server_feedback"
+  ],
+  "ask": [
+   "delete_entry",
+   "set_form_availability"
+  ]
+ },
+ {
+  "id": "jotform_form_backend",
+  "name": "Jotform Form Backend",
+  "kind": "oauth",
+  "about": "Your website's own forms, with submissions and emails handled by Jotform.",
+  "how": [
+   "Sign in to Jotform and your agent can set up a backend for the forms on your website and read what people send. It asks you before it changes a form that is live or the emails it sends. Jotform's free plan covers 5 forms and 100 submissions a month."
+  ],
+  "link": {
+   "label": "jotform.com",
+   "url": "https://www.jotform.com/agents/form-backend/"
+  },
+  "mcp": "https://mcp.jotform.com/form-backend",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.jotform.com/form-backend",
+   "scopes": [
+    "full"
+   ],
+   "authorize": "https://oauth2.jotform.com/authorize",
+   "token": "https://oauth2.jotform.com/token"
+  },
+  "deny": [
+   "send_feedback"
+  ],
+  "ask": [
+   "update_form_backend",
+   "configure_response_emails",
+   "update_response_email"
+  ]
+ },
+ {
+  "id": "replit",
+  "name": "Replit",
+  "kind": "oauth",
+  "about": "Build, change and publish apps in your Replit account.",
+  "how": [
+   "Sign in on Replit and your agent can start an app or website from a prompt, change your existing apps, and publish them. Replit Agent does the building with your Replit credits, so your agent checks with you before it starts a build and before anything goes live. It can't delete apps."
+  ],
+  "link": {
+   "label": "replit.com",
+   "url": "https://replit.com"
+  },
+  "mcp": "https://mcp.replit.com/server/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.replit.com/server/mcp",
+   "scopes": [
+    "apps:read",
+    "apps:write",
+    "offline_access"
+   ],
+   "authorize": "https://replit.com/oidc/auth",
+   "token": "https://replit.com/oidc/token",
+   "params": {
+    "prompt": "consent"
+   }
+  },
+  "askWrites": true
+ },
+ {
+  "id": "weweb",
+  "name": "WeWeb",
+  "kind": "oauth",
+  "about": "Build and edit your WeWeb apps: pages, workflows, tables and users.",
+  "how": [
+   "Sign in to WeWeb and your agent can build and edit your projects: pages and elements, the design system, workflows, WeWeb tables, users and roles. It works on your real project, and it checks with you before it changes a table's schema, deletes data or users, changes how your app's users sign in, or runs a backend workflow. It never publishes: you press Publish in WeWeb. WeWeb's MCP is included on its Pro and Partner plans; other workspaces get a 14-day trial."
+  ],
+  "link": {
+   "label": "docs.weweb.io",
+   "url": "https://docs.weweb.io/weweb-mcp/intro-to-weweb-mcp.html"
+  },
+  "mcp": "https://ai-api.weweb.io/v1/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://ai-api.weweb.io",
+   "scopes": [
+    "mcp:write"
+   ],
+   "authorize": "https://api.weweb.io/v2/oauth/authorize",
+   "token": "https://api.weweb.io/v2/oauth/token"
+  },
+  "ask": [
+   "alterWeWebTable",
+   "deleteRowFromWeWebTable",
+   "deleteTableIntegration",
+   "deleteWeWebAuthUser",
+   "deleteWeWebAuthRole",
+   "dropWeWebAuthUserColumn",
+   "deleteBackendWorkflow",
+   "createEnvVariable",
+   "editEnvVariable",
+   "deleteEnvVariable",
+   "removeJobs",
+   "cleanupJobHistory",
+   "setProjectAuthProvider",
+   "installAuthProvider",
+   "editAuthProviderConfig",
+   "deleteAuthProviderConfig",
+   "runBackendWorkflow",
+   "executeIntegrationFunction",
+   "scheduleJobs",
+   "replayJob"
+  ]
+ },
+ {
+  "id": "tradingview",
+  "name": "TradingView",
+  "kind": "oauth",
+  "about": "Market data, screeners, watchlists, news and price alerts from your TradingView account.",
+  "how": [
+   "Sign in on TradingView and your agent can pull prices and bars, run screeners, check fundamentals, news and earnings calendars, and keep your watchlists and price alerts up to date. It can't place trades or see your broker positions. Needs a paid TradingView plan, Essential or higher (trials don't include it)."
+  ],
+  "link": {
+   "label": "tradingview.com",
+   "url": "https://www.tradingview.com"
+  },
+  "mcp": "https://mcp.tradingview.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.tradingview.com/mcp",
+   "scopes": [
+    "mcp:read",
+    "mcp:tools"
+   ],
+   "authorize": "https://www.tradingview.com/mcp/oauth/authorize",
+   "token": "https://www.tradingview.com/mcp/oauth/token"
+  }
+ },
+ {
+  "id": "flodesk",
+  "name": "Flodesk",
+  "kind": "oauth",
+  "about": "Email stats, past emails, subscribers and segments from your Flodesk account.",
+  "how": [
+   "Sign in on Flodesk and your agent can report how your emails perform, read your past emails to write the next one in your voice, and look up or update subscribers and segments once you OK it. Flodesk doesn't let outside apps create, schedule or send emails yet, so your agent drafts them for you to paste into Flodesk."
+  ],
+  "link": {
+   "label": "flodesk.com",
+   "url": "https://flodesk.com"
+  },
+  "mcp": "https://mcp.flodesk.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.flodesk.com",
+   "scopes": [
+    "all",
+    "offline"
+   ],
+   "authorize": "https://api.flodesk.com/mcp/oauth2/authorize",
+   "token": "https://api.flodesk.com/mcp/oauth2/token"
+  },
+  "askWrites": true
+ },
+ {
+  "id": "ubersuggest",
+  "name": "Ubersuggest",
+  "kind": "oauth",
+  "about": "Keyword research, domain and backlink reports, site audits and projects from your Ubersuggest account.",
+  "how": [
+   "Sign in with your Ubersuggest account and your agent can research keywords, check a domain's traffic, rankings and backlinks, read SERPs, run site audits and work with your projects. Every report counts against your Ubersuggest plan's daily and monthly limits, the same as in the app, so your agent checks with you before a big batch of lookups and before anything that spends credits."
+  ],
+  "link": {
+   "label": "app.neilpatel.com",
+   "url": "https://app.neilpatel.com"
+  },
+  "mcp": "https://ubersuggest-mcp.neilpatelapi.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://ubersuggest-mcp.neilpatelapi.com/mcp",
+   "scopes": [
+    "profile",
+    "domain",
+    "keywords",
+    "serp",
+    "backlinks",
+    "site_audit",
+    "content",
+    "projects",
+    "utility"
+   ]
+  }
+ },
+ {
+  "id": "insightly",
+  "name": "Insightly",
+  "kind": "oauth",
+  "about": "Contacts, leads, opportunities, projects and tasks in your Insightly CRM.",
+  "how": [
+   "Sign in to Insightly and your agent can look up and update your contacts, leads, opportunities, organisations, projects and tasks, as the user who signs in. It checks with you before it deletes a record or changes many at once. If Insightly says MCP is off for your account, an Insightly admin turns it on."
+  ],
+  "link": {
+   "label": "insightly.com",
+   "url": "https://www.insightly.com/mcp-server/"
+  },
+  "mcp": "https://mcp.insightly.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.insightly.com/mcp",
+   "scopes": [
+    "mcp",
+    "openid",
+    "offline_access"
+   ],
+   "authorize": "https://login.insightly.com/authorize",
+   "token": "https://login.insightly.com/token"
+  }
+ },
+ {
+  "id": "monarch",
+  "name": "Monarch",
+  "kind": "oauth",
+  "about": "Ask about your accounts, spending, budgets and net worth.",
+  "how": [
+   "Sign in with your Monarch account and your agent can answer questions about your accounts and balances, transactions, spending by category, budgets, cash flow and net worth. Monarch asks whether to allow read only, or read and write. With write, your agent can recategorize, tag and edit transactions, and it checks with you before every change, because Monarch can't undo them. Works on Monarch Core and Plus; Plus has a much bigger weekly allowance.",
+   "Accounts Monarch syncs through Finicity (often Fidelity) aren't available to agents yet. To change read or write later, reconnect. You can also remove Azaris in Monarch under Settings → MCP Connector."
+  ],
+  "link": {
+   "label": "monarch.com",
+   "url": "https://www.monarch.com"
+  },
+  "mcp": "https://api.monarch.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://api.monarch.com/mcp",
+   "scopes": [
+    "mcp:read",
+    "mcp:write"
+   ],
+   "authorize": "https://api.monarch.com/oauth/authorize/",
+   "token": "https://api.monarch.com/oauth/token/",
+   "loopback": true
+  },
+  "askWrites": true
+ },
+ {
+  "id": "assembly",
+  "name": "Assembly",
+  "kind": "oauth",
+  "about": "Work in your Assembly client portal: clients, messages, files and invoices.",
+  "how": [
+   "Sign in as an Assembly admin and your agent can look up your clients and companies, read client messages, files, invoices, contracts, forms and tasks, and draft invoices. What it creates in Assembly can email or notify your clients, and deletes are permanent, so your agent checks with you before it messages a client, sends them anything, adds a client or company, or deletes anything.",
+   "Your agent acts as the admin who signs in: what it sends goes out under that admin's name. It gets their access in every Assembly workspace they belong to, and asks which one when there's more than one. Assembly allows about 2,000 requests a day per workspace, shared with your other Assembly integrations."
+  ],
+  "link": {
+   "label": "assembly.com",
+   "url": "https://assembly.com"
+  },
+  "mcp": "https://mcp.assembly.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.assembly.com",
+   "scopes": [
+    "openid",
+    "profile",
+    "email"
+   ]
+  },
+  "askWrites": true
+ },
+ {
+  "id": "eztexting",
+  "name": "EZ Texting",
+  "kind": "oauth",
+  "about": "Your business texting inbox, contacts and text campaigns.",
+  "how": [
+   "Sign in to EZ Texting and your agent can read your inbox, contacts and campaigns, and write texts. Texts reach real people and use your EZ Texting credits, so it asks you before it sends or schedules one. Only people who opted in to your texts should get them."
+  ],
+  "link": {
+   "label": "eztexting.com",
+   "url": "https://www.eztexting.com"
+  },
+  "mcp": "https://mcp.eztexting.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.eztexting.com/mcp",
+   "scopes": [
+    "read",
+    "write"
+   ],
+   "authorize": "https://mcp.eztexting.com/oauth2/authorize",
+   "token": "https://mcp.eztexting.com/oauth2/token"
+  },
+  "deny": [
+   "webhook_create",
+   "webhook_delete",
+   "buy_credits"
+  ],
+  "ask": [
+   "message_send",
+   "message_schedule_create_recurring",
+   "message_schedule_update",
+   "message_schedule_update_recurring",
+   "message_schedule_delete",
+   "workflow_status_update",
+   "workflow_upsert",
+   "contact_delete",
+   "contact_group_delete",
+   "contact_field_delete",
+   "message_template_delete",
+   "wf_status",
+   "wf_save"
+  ]
+ },
+ {
+  "id": "superwall",
+  "name": "Superwall",
+  "kind": "oauth",
+  "about": "Check app revenue, trials and paywall experiments, and manage paywalls and campaigns in Superwall.",
+  "how": [
+   "Sign in to Superwall and your agent can read your apps' revenue, trials, conversion and experiment results, look up a subscriber's purchases and access, and work with your paywalls, campaigns, products and webhooks, plus App Store Connect and Apple Search Ads through the keys you connected in Superwall. It acts as you, with your Superwall role, and asks before it changes anything. To give it less, sign in with a teammate account that has a narrower role."
+  ],
+  "link": {
+   "label": "superwall.com",
+   "url": "https://superwall.com/docs/agents/mcp"
+  },
+  "mcp": "https://mcp.superwall.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.superwall.com",
+   "scopes": [
+    "openid",
+    "offline_access"
+   ],
+   "authorize": "https://auth.superwall.com/oauth2/authorize",
+   "token": "https://auth.superwall.com/oauth2/token"
+  },
+  "switch": {
+   "label": "Allow publishing, deletes, App Store and Apple Ads changes",
+   "on": "Your agent can publish paywalls, archive or delete things, change App Store prices, offers and releases, and change Apple Search Ads campaigns and budgets. These reach your app's users or spend money at once, so it asks you before each one.",
+   "off": "Off: your agent can't publish paywalls, archive or delete anything, change App Store prices, offers or releases, or touch Apple Search Ads. Everything else works, and it asks before other changes."
+  },
+  "gated": [
+   "paywalls_publish",
+   "paywalls_archive",
+   "campaigns_archive",
+   "campaigns_placements_create",
+   "campaigns_placements_delete",
+   "campaigns_audiences_update",
+   "campaigns_audiences_reset",
+   "campaigns_audiences_delete",
+   "campaigns_variants_update",
+   "campaigns_variants_delete",
+   "products_update",
+   "products_delete",
+   "entitlements_delete",
+   "entitlements_grants_delete",
+   "webhooks_delete",
+   "webhooks_rotate_secret",
+   "asc_prices_set",
+   "asc_offers_create",
+   "asc_offers_update",
+   "asc_offers_delete",
+   "asc_availability_set",
+   "asc_submit",
+   "asc_release_submit",
+   "asc_release_release",
+   "asc_release_phased",
+   "asc_builds_attach",
+   "asc_builds_expire",
+   "asc_versions_delete",
+   "asc_subscriptions_delete",
+   "asc_iaps_delete",
+   "asc_subscription_groups_delete",
+   "asc_localizations_delete",
+   "asc_keys_delete",
+   "asa_campaigns_create",
+   "asa_campaigns_update",
+   "asa_campaigns_delete",
+   "asa_adgroups_create",
+   "asa_adgroups_update",
+   "asa_adgroups_delete",
+   "asa_ads_create",
+   "asa_ads_update",
+   "asa_ads_delete",
+   "asa_creatives_create",
+   "asa_keywords_create",
+   "asa_keywords_update",
+   "asa_keywords_delete",
+   "asa_negative_keywords_create",
+   "asa_negative_keywords_update",
+   "asa_negative_keywords_delete",
+   "asa_budget_orders_create",
+   "asa_budget_orders_update",
+   "post",
+   "patch",
+   "delete",
+   "asc_post",
+   "asc_patch",
+   "asc_delete",
+   "asa_post",
+   "asa_put",
+   "asa_delete"
+  ],
+  "ask": [
+   "apps_update",
+   "campaigns_create",
+   "campaigns_update",
+   "campaigns_unarchive",
+   "campaigns_prioritize",
+   "campaigns_placements_update",
+   "campaigns_audiences_create",
+   "campaigns_audiences_duplicate",
+   "campaigns_audiences_reorder",
+   "campaigns_variants_create",
+   "campaigns_variants_weights",
+   "paywalls_unarchive",
+   "entitlements_update",
+   "entitlements_grants_create",
+   "users_update",
+   "webhooks_create",
+   "webhooks_update",
+   "events_retry",
+   "asc_subscriptions_create",
+   "asc_subscriptions_update",
+   "asc_iaps_create",
+   "asc_iaps_update",
+   "asc_subscription_groups_create",
+   "asc_subscription_groups_update",
+   "asc_localizations_add",
+   "asc_localizations_update",
+   "asc_metadata_add",
+   "asc_metadata_update",
+   "asc_versions_create",
+   "asc_versions_update",
+   "asc_keys_import",
+   "asc_notification_url_set",
+   "feedback"
+  ]
+ },
+ {
+  "id": "sandcastles",
+  "name": "Sandcastles",
+  "kind": "oauth",
+  "about": "Instagram, TikTok and YouTube Shorts research: top videos, formats, hooks, competitor channels.",
+  "how": [
+   "Sign in with your Sandcastles account and your agent gets its research tools: analyze any video, pull top performers from your watchlist, rank hooks and formats, and find channels to track. Needs a Sandcastles Pro plan or higher."
+  ],
+  "link": {
+   "label": "sandcastles.ai",
+   "url": "https://sandcastles.ai"
+  },
+  "mcp": "https://mcp.sandcastles.ai/",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.sandcastles.ai/",
+   "scopes": [
+    "openid",
+    "offline_access"
+   ],
+   "authorize": "https://signin.sandcastles.ai/oauth2/authorize",
+   "token": "https://signin.sandcastles.ai/oauth2/token"
+  },
+  "deny": [
+   "channels-add",
+   "channels_add"
+  ]
+ },
+ {
+  "id": "songstats",
+  "name": "Songstats",
+  "kind": "oauth",
+  "about": "Streams, playlists, charts and audience stats for artists, tracks and labels from your Songstats account.",
+  "how": [
+   "Sign in with your Songstats account and your agent can check streams, listeners, playlist placements, charts and audiences for any artist, track or label across Spotify, Apple Music, YouTube, TikTok, Instagram and more. It can only read. The MCP comes with your Songstats subscription, and each artist, track or label it looks up counts against your plan's monthly allowance, so your agent checks with you before a big batch of lookups."
+  ],
+  "link": {
+   "label": "songstats.com",
+   "url": "https://songstats.com"
+  },
+  "mcp": "https://api.songstats.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://api.songstats.com/mcp",
+   "scopes": [
+    "mcp:read",
+    "enterprise:read"
+   ],
+   "authorize": "https://api.songstats.com/oauth/authorize",
+   "token": "https://api.songstats.com/oauth/token"
+  }
+ },
+ {
+  "id": "plaud",
+  "name": "Plaud",
+  "kind": "oauth",
+  "about": "Recordings, transcripts and AI summaries from your Plaud NotePin or Note.",
+  "how": [
+   "Sign in with your Plaud account and your agent can read your recordings: full transcripts with speaker labels, and the summaries, to-dos and topics Plaud writes for them. It can only read, so nothing in Plaud changes. Plaud's search looks at recording titles, not what was said, so your agent finds a conversation by its date or title."
+  ],
+  "link": {
+   "label": "plaud.ai",
+   "url": "https://www.plaud.ai"
+  },
+  "mcp": "https://mcp.plaud.ai/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.plaud.ai/mcp",
+   "authorize": "https://mcp.plaud.ai/authorize",
+   "token": "https://mcp.plaud.ai/token"
+  },
+  "deny": [
+   "login",
+   "logout"
+  ]
+ },
+ {
+  "id": "fieldy",
+  "name": "Fieldy",
+  "kind": "oauth",
+  "about": "Conversations, summaries and transcripts from your Fieldy wearable.",
+  "how": [
+   "Sign in with the email you use in the Fieldy app and your agent can search your conversations by date or topic, read their summaries and full transcripts, and pull out the follow-ups and commitments in them. It's read-only: it can't share, edit or delete anything in Fieldy. Nothing is imported; your agent reads only when you ask or when a routine you set runs. What it reads lands in your chat with it, and these are conversations with other people too."
+  ],
+  "link": {
+   "label": "fieldy.ai",
+   "url": "https://www.fieldy.ai"
+  },
+  "mcp": "https://api.fieldy.ai/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://api.fieldy.ai",
+   "scopes": [
+    "openid",
+    "profile",
+    "email",
+    "offline_access",
+    "conversations:read",
+    "transcripts:read"
+   ],
+   "authorize": "https://api.fieldy.ai/api/auth/oauth2/authorize",
+   "token": "https://api.fieldy.ai/api/auth/oauth2/token"
+  },
+  "deny": [
+   "share_conversation",
+   "create_share_link",
+   "create_sharable",
+   "create_sharable_link",
+   "create_shareable_link",
+   "share_conversation_link",
+   "create_conversation_share",
+   "login",
+   "logout"
+  ]
+ },
+ {
+  "id": "shade",
+  "name": "Shade",
+  "kind": "oauth",
+  "about": "Search and organize the footage and files in your Shade drives.",
+  "how": [
+   "Sign in with your Shade account and your agent can search the drives you see in Shade, AI search included, read transcripts, and organize files, metadata, collections and comments. It checks with you before it deletes anything, moves or renames many files at once, creates a share link or turns on an automation. It can't upload files."
+  ],
+  "link": {
+   "label": "shade.inc",
+   "url": "https://shade.inc"
+  },
+  "mcp": "https://mcp.shade.inc/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.shade.inc",
+   "scopes": [
+    "openid",
+    "offline_access"
+   ],
+   "authorize": "https://signin.shade.inc/oauth2/authorize",
+   "token": "https://signin.shade.inc/oauth2/token"
+  },
+  "ask": [
+   "/share/",
+   "/automation/"
+  ]
+ },
+ {
+  "id": "creativeos",
+  "name": "CreativeOS",
+  "kind": "oauth",
+  "about": "Find winning ad layouts, score ads and generate static ads.",
+  "how": [
+   "Sign in to CreativeOS and your agent can find ad layouts that work, score ads and make static ads. Searches use your monthly API read credits, and making ads uses your creative credits. The sign-in lasts 90 days, then you reconnect here. You can end it any time under Settings → API & MCP in CreativeOS."
+  ],
+  "link": {
+   "label": "creativeos.com",
+   "url": "https://www.creativeos.com/"
+  },
+  "mcp": "https://ai-api.creativeos.com/mcp/",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://ai-api.creativeos.com/mcp/",
+   "scopes": [
+    "library:read",
+    "ads:read",
+    "genome:read"
+   ],
+   "authorize": "https://app.creativeos.com/oauth/authorize",
+   "token": "https://app.creativeos.com/api/oauth/token"
+  }
+ },
+ {
+  "id": "opusclip",
+  "name": "OpusClip",
+  "kind": "oauth",
+  "about": "Turn long videos into short clips, then export, caption and post them.",
+  "how": [
+   "Sign in with your OpusClip account and your agent can clip YouTube or Vimeo links and videos you send it, edit and export the clips, write social captions, and post or schedule clips to the social accounts connected in OpusClip. Clipping uses your OpusClip credits. Posts go out as soon as they're sent, so your agent checks with you before it posts, schedules or cancels a post, or makes a project public. Needs an OpusClip Pro, Max or Business plan.",
+   "Your agent works in the OpusClip workspace you pick when you sign in; to switch, reconnect. If sign-in says \"No matching client\", sign in the same way you created your OpusClip account (email, Google or Apple)."
+  ],
+  "link": {
+   "label": "opus.pro",
+   "url": "https://www.opus.pro"
+  },
+  "mcp": "https://mcp.opus.pro/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.opus.pro/mcp",
+   "scopes": [
+    "openid",
+    "offline_access"
+   ],
+   "authorize": "https://focused-horizon-38.authkit.app/oauth2/authorize",
+   "token": "https://focused-horizon-38.authkit.app/oauth2/token"
+  },
+  "ask": [
+   "/post/",
+   "/publish/",
+   "/schedule/",
+   "/visibility/",
+   "/share/"
+  ]
+ },
+ {
+  "id": "riverside",
+  "name": "Riverside",
+  "kind": "oauth",
+  "about": "Find, edit and post your Riverside recordings, transcripts and clips.",
+  "how": [
+   "Sign in to Riverside and your agent can find your recordings and transcripts, edit them (captions, cuts, filler and pause removal, layouts) and start exports. It can also post or schedule clips to the social accounts connected in Riverside. A post can't be undone from here, so your agent checks with you before it posts, changes or cancels one. Needs a Riverside Grow plan or above.",
+   "Riverside ends every connection after 7 days, so reconnect here weekly: until you do, your agent's Riverside tools stop, scheduled routines included. Your agent can't download rendered videos, and social accounts are connected in Riverside itself."
+  ],
+  "link": {
+   "label": "riverside.com",
+   "url": "https://riverside.com"
+  },
+  "mcp": "https://mcp.riverside.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.riverside.com/mcp",
+   "authorize": "https://riverside.com/auth/oauth2/authorize",
+   "token": "https://riverside.com/auth/oauth2/token",
+   "loopback": true
+  },
+  "deny": [
+   "social_connect_social_account",
+   "social_disconnect_social_account"
+  ],
+  "ask": [
+   "/^social_(add|approve|cancel|create|delete|edit|post|publish|remove|reply|reschedule|schedule|send|share|unpublish|update|upload)/"
+  ]
+ },
+ {
+  "id": "metricool",
+  "name": "Metricool",
+  "kind": "oauth",
+  "about": "Social media analytics and post scheduling: Instagram, Facebook, TikTok, LinkedIn, YouTube and more.",
+  "how": [
+   "Sign in on Metricool and your agent can read your social analytics across the networks you manage there, and draft and schedule posts that you approve first. Works on any Metricool plan, including Free."
+  ],
+  "link": {
+   "label": "metricool.com",
+   "url": "https://metricool.com"
+  },
+  "mcp": "https://ai.metricool.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://ai.metricool.com/mcp",
+   "scopes": [
+    "mcp:read",
+    "mcp:write"
+   ],
+   "authorize": "https://app.metricool.com/oauth/authorize",
+   "token": "https://app.metricool.com/oauth/token"
+  },
+  "askWrites": true,
+  "toolkit": "metricool_mcp"
+ },
+ {
+  "id": "lovable",
+  "name": "Lovable",
+  "kind": "oauth",
+  "about": "Build, change and deploy websites and web apps in your Lovable workspace.",
+  "how": [
+   "Sign in on Lovable and your agent can start a site or app, ask Lovable to build and change it, read its code and database, and deploy it. Building uses your Lovable credits, so your agent checks with you before it starts a build and before anything goes live."
+  ],
+  "link": {
+   "label": "lovable.dev",
+   "url": "https://lovable.dev"
+  },
+  "mcp": "https://mcp.lovable.dev",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.lovable.dev",
+   "scopes": [
+    "offline",
+    "projects:read",
+    "projects:write",
+    "workspaces:read",
+    "workspaces:write"
+   ],
+   "authorize": "https://lovable.dev/oauth/authorize",
+   "token": "https://lovable.dev/oauth/token"
+  },
+  "deny": [
+   "delete_workspace_skill"
+  ],
+  "ask": [
+   "create_project",
+   "initiate_project",
+   "remix_project",
+   "send_message",
+   "create_draft",
+   "deploy_project",
+   "set_project_visibility",
+   "set_folder_visibility",
+   "accept_draft",
+   "enable_database",
+   "add_connector",
+   "respond_to_approval",
+   "set_project_knowledge",
+   "set_workspace_knowledge",
+   "create_workspace_skill",
+   "update_workspace_skill"
+  ],
+  "toolkit": "lovable"
+ },
+ {
+  "id": "whop_mcp",
+  "name": "Whop",
+  "kind": "oauth",
+  "about": "Payments, memberships, members, products and promo codes in your Whop businesses.",
+  "how": [
+   "Sign in on Whop and your agent can look up payments, memberships and members, and manage products, plans and promo codes across the businesses you run. Before it refunds a payment, cancels a membership, changes a price, deletes a promo code or moves money, it shows you what will happen and waits for your yes."
+  ],
+  "link": {
+   "label": "whop.com",
+   "url": "https://whop.com"
+  },
+  "mcp": "https://mcp.whop.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.whop.com/mcp",
+   "scopes": [
+    "admin"
+   ],
+   "authorize": "https://mcp.whop.com/authorize",
+   "token": "https://mcp.whop.com/token"
+  },
+  "askWrites": true,
+  "money": true,
+  "toolkit": "whop"
+ },
+ {
+  "id": "twenty_mcp",
+  "name": "Twenty",
+  "kind": "oauth",
+  "about": "People, companies, deals, notes and tasks in your Twenty CRM.",
+  "how": [
+   "Sign in on Twenty and your agent can look up and update the people, companies, opportunities, notes and tasks in your workspace. It checks with you before it deletes a record or changes many at once. This connects Twenty Cloud workspaces ([twenty.com](https://twenty.com)); a self-hosted Twenty can't be connected here yet."
+  ],
+  "link": {
+   "label": "twenty.com",
+   "url": "https://twenty.com"
+  },
+  "mcp": "https://api.twenty.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://api.twenty.com/mcp",
+   "scopes": [
+    "api",
+    "profile"
+   ],
+   "authorize": "https://app.twenty.com/authorize",
+   "token": "https://api.twenty.com/oauth/token"
+  },
+  "ask": [
+   "/many/"
+  ],
+  "toolkit": "twenty"
+ },
+ {
+  "id": "paypal",
+  "name": "PayPal",
+  "kind": "oauth",
+  "about": "Check sales and transactions, draft invoices and follow up on disputes in PayPal.",
+  "how": [
+   "Sign in with your PayPal business account and your agent can look up transactions and sales, draft and look up invoices, and read orders, disputes, refunds, products and subscriptions. Transaction lookups cover up to 31 days at a time, and PayPal's data can lag a few hours."
+  ],
+  "link": {
+   "label": "paypal.com",
+   "url": "https://www.paypal.com/business"
+  },
+  "mcp": "https://mcp.paypal.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.paypal.com/mcp"
+  },
+  "money": true,
+  "switch": {
+   "label": "Allow money and customer-facing actions",
+   "on": "Your agent can issue refunds, capture payments, accept disputes, send, remind about or cancel invoices, and change or cancel subscriptions. These move real money or email your customers and can't be undone, so it asks you before each one.",
+   "off": "Off: your agent can't issue refunds, capture payments, accept disputes, send, remind about or cancel invoices, or change or cancel subscriptions. Everything else works."
+  },
+  "gated": [
+   "pay_order",
+   "create_refund",
+   "accept_dispute_claim",
+   "create_cart",
+   "checkout_cart",
+   "send_invoice",
+   "send_invoice_reminder",
+   "cancel_sent_invoice",
+   "setup_invoice_auto_reminders",
+   "activate_recurring_series",
+   "cancel_recurring_series",
+   "cancel_subscription",
+   "update_subscription",
+   "update_plan",
+   "delete_invoice",
+   "delete_recurring_series"
+  ],
+  "toolkit": "paypal"
+ },
+ {
+  "id": "kajabi",
+  "name": "Kajabi",
+  "kind": "oauth",
+  "about": "Check revenue, offers and contacts, and draft emails, pages and courses in Kajabi.",
+  "how": [
+   "Sign in to Kajabi and your agent can work with your courses, coaching, community, newsletters, offers, landing pages, forms, contacts and tags, and read revenue, MRR and contact reports. Broadcasts, sequences, automations, offers and pages are saved as drafts: you send or publish them in Kajabi. On Kajabi's consent page you can turn off anything you don't want it to do."
+  ],
+  "link": {
+   "label": "help.kajabi.com",
+   "url": "https://help.kajabi.com/en/articles/17175695-connect-kajabi-to-claude-or-chatgpt"
+  },
+  "mcp": "https://mcp.kajabi.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.kajabi.com/mcp",
+   "scopes": [
+    "read",
+    "write:content",
+    "write:commerce",
+    "write:contacts",
+    "write:community",
+    "write:emails",
+    "write:automations",
+    "publish"
+   ],
+   "authorize": "https://mcp.kajabi.com/mcp/oauth/authorize",
+   "token": "https://mcp.kajabi.com/mcp/oauth/token"
+  },
+  "switch": {
+   "label": "Allow community posts and DMs",
+   "on": "Your agent can post and make announcements in your community and send members DMs. These go out at once as you and can't be taken back, so it asks you before each one.",
+   "off": "Off: your agent can't post, make announcements or send DMs in your community. Everything else works."
+  },
+  "deny": [
+   "update_theme_content",
+   "add_account_user"
+  ],
+  "gated": [
+   "send_dm",
+   "create_post",
+   "update_post",
+   "create_announcement",
+   "update_announcement"
+  ],
+  "ask": [
+   "tag_contact",
+   "untag_contact",
+   "create_form",
+   "update_form",
+   "remove_form_field",
+   "create_navbar",
+   "update_navbar",
+   "create_navbar_link",
+   "update_navbar_link",
+   "delete_navbar_link",
+   "reorder_navbar_links",
+   "update_offer",
+   "update_landing_page",
+   "update_blog_post",
+   "update_course_content",
+   "update_automation",
+   "create_coaching_session",
+   "update_coaching_session"
+  ],
+  "toolkit": "kajabi"
+ },
+ {
+  "id": "ringcentral",
+  "name": "RingCentral",
+  "kind": "oauth",
+  "about": "Check your calls, call notes, voicemails and texts, and send texts.",
+  "how": [
+   "Sign in with your RingCentral account and your agent can check your call log and missed calls, RingCentral's AI notes and transcripts of your calls, your voicemails and texts, and look up contacts. It can text from your RingCentral number, and it checks with you before every text. AI notes need RingCentral's AI features on your account.",
+   "Your agent sees the calls and messages of the RingCentral user who signs in, not the whole company's. If your agent doesn't use RingCentral for a week, RingCentral ends the connection and you reconnect here."
+  ],
+  "link": {
+   "label": "ringcentral.com",
+   "url": "https://www.ringcentral.com"
+  },
+  "mcp": "https://mcp.labs.ringcentral.com/ringex/phone",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.labs.ringcentral.com/ringex/phone",
+   "scopes": [
+    "ReadAccounts",
+    "ReadContacts",
+    "ReadCallLog",
+    "AI",
+    "ReadMessages",
+    "ReadPresence",
+    "SMS"
+   ],
+   "loopback": true
+  },
+  "ask": [
+   "send_sms"
+  ],
+  "toolkit": "ring_central"
+ },
+ {
+  "id": "docusign",
+  "name": "DocuSign",
+  "kind": "oauth",
+  "about": "Send documents for signature and see who has signed in DocuSign.",
+  "how": [
+   "Your agent can send your documents and templates for signature, check who has and hasn't signed, remind signers, and void or correct envelopes. It shows you each envelope and waits for your OK before anything goes out or changes.",
+   "DocuSign connects through a key you make in your own DocuSign account: about 10 minutes, once.",
+   "You'll need a paid DocuSign plan that includes API access, and to be an admin on that DocuSign account (or have one help)."
+  ],
+  "steps": [
+   "Sign in to a free DocuSign developer account ([developers.docusign.com](https://developers.docusign.com)), open Settings > Apps and Keys, choose Add App and Integration Key, name it Azaris, and Create App.",
+   "On the key's page, set Integration Type to Private custom integration (it can't be changed later). Under User Application, answer Yes (Authorization Code Grant) and Add Secret Key. Under Redirect URIs, Add URI and paste this, then Save: {return}",
+   "Next to the key in Apps and Keys, choose Promote to production and pick your paid DocuSign account (its plan needs API access). It's often instant; a review can take a day or two.",
+   "In your paid account, open Settings > Apps and Keys and the Azaris key, then add a new secret key and the same redirect URI: neither carries over from the developer account. Copy the secret now, DocuSign shows it once.",
+   "Have your DocuSign admin send the key through DocuSign's [AI (MCP) approval form](https://docusign.co1.qualtrics.com/jfe/form/SV_7ZGKu320DhPkPrw). Until DocuSign approves it, your agent's DocuSign tools are refused.",
+   "Paste the integration key and the paid account's secret key below, then connect."
+  ],
+  "link": {
+   "label": "developers.docusign.com",
+   "url": "https://developers.docusign.com"
+  },
+  "fields": [
+   {
+    "key": "client_id",
+    "label": "Integration key",
+    "placeholder": "e.g. 1b93eae8-…"
+   },
+   {
+    "key": "client_secret",
+    "label": "Secret key",
+    "placeholder": "Paste the secret key",
+    "secret": true
+   }
+  ],
+  "mcp": "https://mcp.docusign.com/mcp",
+  "headers": {
+   "Authorization": "Bearer {access_token}"
+  },
+  "oauth": {
+   "resource": "https://mcp.docusign.com/mcp",
+   "scopes": [
+    "signature",
+    "extended",
+    "aow_manage",
+    "spring_read",
+    "spring_write",
+    "adm_store_unified_repo_read",
+    "cors"
+   ],
+   "authorize": "https://account.docusign.com/oauth/auth",
+   "token": "https://account.docusign.com/oauth/token",
+   "basic": true
+  },
+  "ownApp": true,
+  "deny": [
+   "generateaccesstoken",
+   "createenvelopewithdocuments"
+  ],
+  "ask": [
+   "createEnvelope",
+   "createEnvelopeFromTemplate",
+   "updateEnvelope",
+   "updateEnvelopeRecipients",
+   "updateEnvelopeTabs",
+   "sendReminder",
+   "triggerWorkflow",
+   "cancelWorkflowInstance",
+   "pauseNewWorkflowInstances",
+   "resumeWorkflow",
+   "startClmWorkflow",
+   "stopClmWorkflow",
+   "cloneDVEnabledTemplates",
+   "installDVApps"
+  ],
+  "toolkit": "docusign",
+  "more": "If you belong to a DocuSign company account, its admin keeps AI connections on under Admin > Integrations > MCP Connections."
+ },
+ {
+  "id": "spotify",
+  "name": "Spotify",
+  "kind": "oauth",
+  "about": "Your music, playlists and what's playing.",
+  "how": [
+   "For your own listening: your agent can play, pause and skip on your devices, queue songs, make and edit your playlists, and tell you what you've been playing. For streams and listener stats, use Songstats.",
+   "Spotify connects through a free app you make in your own Spotify account: about 5 minutes, once.",
+   "You'll need Spotify Premium: Spotify requires it for your app, and for controlling playback."
+  ],
+  "steps": [
+   "Sign in to the [Spotify developer dashboard](https://developer.spotify.com/dashboard) with your Spotify account and choose Create app. Name it Azaris and add this Redirect URI: {return}",
+   "Tick Web API, agree to Spotify's terms, and Save.",
+   "In the app's User Management, add your name and your Spotify account's email.",
+   "In the app's Settings, copy the Client ID and paste it below, then connect and approve on Spotify."
+  ],
+  "link": {
+   "label": "Spotify developer dashboard",
+   "url": "https://developer.spotify.com/dashboard"
+  },
+  "fields": [
+   {
+    "key": "client_id",
+    "label": "Client ID",
+    "placeholder": "e.g. 3f4b8c…",
+    "help": "Only the Client ID. Azaris never needs your app's Client Secret, so keep that to yourself."
+   }
+  ],
+  "script": true,
+  "ownApp": true,
+  "oauth": {
+   "resource": "",
+   "ipLoopback": true,
+   "scopes": [
+    "user-read-playback-state",
+    "user-modify-playback-state",
+    "user-read-currently-playing",
+    "user-read-recently-played",
+    "user-top-read",
+    "playlist-read-private",
+    "playlist-read-collaborative",
+    "playlist-modify-private",
+    "playlist-modify-public",
+    "user-library-read",
+    "user-library-modify",
+    "user-follow-read"
+   ],
+   "authorize": "https://accounts.spotify.com/authorize",
+   "token": "https://accounts.spotify.com/api/token"
+  },
+  "toolkit": "spotify"
+ },
+ {
+  "id": "m365",
+  "name": "Microsoft 365",
+  "kind": "device",
+  "about": "Outlook mail, Calendar, OneDrive, Excel and Teams via Microsoft Graph.",
+  "how": [
+   "No keys needed. Connect shows a code: enter it at Microsoft's sign-in page once, and your agent stays signed in. Have more than one mailbox? Add another account and sign in with that one too."
+  ],
+  "fields": [
+   {
+    "key": "account_type",
+    "label": "Which kind of Microsoft account?",
+    "options": [
+     "personal",
+     "work",
+     "work_teams",
+     "gcc_high"
+    ],
+    "optionLabels": [
+     "Personal: Outlook.com, Hotmail, Live",
+     "Work or school: Microsoft 365 through an employer or school",
+     "Teams and SharePoint: adds Teams and SharePoint scopes (your admin may need to consent)",
+     "GCC High: you sign in at office365.us (US government cloud); needs your own Entra app"
+    ]
+   },
+   {
+    "key": "read_only",
+    "label": "Read-only",
+    "help": "The agent can read mail, files and events but not send or modify.",
+    "checkbox": true
+   },
+   {
+    "key": "client_id",
+    "label": "Application (client) ID",
+    "placeholder": "00000000-0000-0000-0000-000000000000",
+    "optional": true,
+    "advanced": true
+   },
+   {
+    "key": "tenant_id",
+    "label": "Directory (tenant) ID",
+    "placeholder": "00000000-0000-0000-0000-000000000000",
+    "optional": true,
+    "advanced": true
+   }
+  ],
+  "script": true,
+  "max": 5,
+  "noun": "account",
+  "example": "Work",
+  "toolkit": "microsoft_365"
+ }
+]

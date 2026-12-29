@@ -1,0 +1,25 @@
+/* A page the agent made. */
+.cv-spin { animation: az-spin 1s linear infinite; }
+@keyframes az-spin { to { transform: rotate(360deg); } }
+.cv-page { width: 100%; margin: 4px 0; overflow: hidden; border: 1px solid color-mix(in oklab, var(--border) 60%, transparent); border-radius: 14px; background: var(--background); }
+.cv-page figcaption, .cv-page-full header { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent); font-size: 12.5px; color: var(--muted-foreground); }
+.cv-page figcaption strong { flex: 1; font-weight: 500; color: color-mix(in oklab, var(--foreground) 80%, transparent); }
+:is(.cv-page, .cv-page-full) small { flex: none; font-size: 11.5px; color: color-mix(in oklab, var(--muted-foreground) 80%, transparent); }
+.cv-page figcaption button, .cv-page-full header button { display: flex; flex: none; padding: 4px; border-radius: 8px; }
+.cv-page figcaption button:hover, .cv-page-full header button:hover { background: var(--muted); }
+.cv-page > div { position: relative; }
+.cv-page .cv-page-left { margin: 0; padding: 12px; font-size: 12.5px; color: var(--muted-foreground); }
+.cv-page-left button { color: var(--primary); }
+.cv-page iframe { display: block; width: 100%; border: 0; background: transparent; }
+.cv-page > div:not(.cv-page-link) > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted-foreground); }
+.cv-page-link { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent); background: color-mix(in oklab, var(--muted) 40%, transparent); font-size: 12.5px; }
+.cv-page-link span { flex: 1; }
+.cv-page-link b { font-weight: 500; }
+.cv-page-link button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; color: var(--muted-foreground); }
+.cv-page-link button:last-child { background: var(--primary); color: var(--primary-foreground); }
+.cv-page-full { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; outline: none; background: var(--background); }
+.cv-page-full header { padding: max(8px, env(safe-area-inset-top)) 16px 8px; }
+.cv-page-full header strong { flex: 1; font-size: 14px; font-weight: 500; color: var(--foreground); }
+.cv-page-full iframe { flex: 1; width: 100%; border: 0; }
+
+@media (prefers-reduced-motion: reduce) { .cv-spin { animation: none; } }

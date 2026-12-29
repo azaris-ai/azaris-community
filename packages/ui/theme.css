@@ -1,0 +1,163 @@
+/* Azaris shared design tokens + bot-face motion (@azaris/ui/theme.css).
+ * Imported by the Community app (apps/web/src/theme.css) and the hosted
+ * product (apps/web/app/globals.css). Plain CSS: no Tailwind directives, so
+ * either build can import it. The hosted app maps these variables onto
+ * Tailwind colors in its own `@theme inline` block. */
+
+:root {
+  --background: #ffffff;
+  --foreground: #17202a;
+  --card: #ffffff;
+  --card-foreground: #17202a;
+  --popover: #ffffff;
+  --popover-foreground: #17202a;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #17202a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #17202a;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #3b82f6;
+  --surface: #f8fafc;
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: #141517;
+  --foreground: #e2e8f0;
+  --card: #1c1e23;
+  --card-foreground: #e2e8f0;
+  --popover: #191b20;
+  --popover-foreground: #e2e8f0;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #1f2228;
+  --secondary-foreground: #e2e8f0;
+  --muted: #1f2228;
+  --muted-foreground: #8494a7;
+  --accent: #191b20;
+  --accent-foreground: #e2e8f0;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: rgba(56, 120, 255, 0.15);
+  --input: rgba(56, 120, 255, 0.18);
+  --ring: #3b82f6;
+  --surface: #191b20;
+}
+
+/* Bot-face avatar (@azaris/ui/agent-face, AgentFace.tsx): idle glance-around + blink on the
+   eyes, soft pulse on the antenna halo. Pointer tracking replaces the glance
+   via inline styles; delays are randomized per face at mount. CSS px on SVG
+   children act in user units, so the motion scales with the avatar. */
+@keyframes bot-look {
+  0%, 24% { transform: translate(0, 0); }
+  30%, 44% { transform: translate(-5px, 0); }
+  52%, 66% { transform: translate(5px, 0); }
+  74%, 100% { transform: translate(0, 0); }
+}
+@keyframes bot-blink {
+  0%, 90%, 96%, 100% { transform: scaleY(1); }
+  93% { transform: scaleY(0.1); }
+}
+@keyframes bot-halo {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.5; }
+}
+.bot-eyes {
+  transition: transform 0.15s ease-out; /* smooths the pointer-tracking */
+  animation: bot-look 8.5s ease-in-out infinite;
+}
+.bot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bot-blink 4.6s ease-in-out infinite;
+}
+.bot-halo {
+  animation: bot-halo 2.6s ease-in-out infinite;
+}
+/* At the laptop (BotLaptop), after the person-at-a-laptop emoji: the head
+   settles smaller behind the lid as it rises in from below, the eyes lift to
+   peek over it and read across, and the Azaris mark on the lid breathes. */
+@keyframes bot-eyes-peek {
+  from { transform: translate(0, 0); }
+  to { transform: translate(0, -11px); }
+}
+@keyframes bot-read {
+  0%, 12% { transform: translate(0, -11px); }
+  30%, 40% { transform: translate(-4px, -11px); }
+  62%, 72% { transform: translate(4px, -11px); }
+  90%, 100% { transform: translate(0, -11px); }
+}
+@keyframes bot-laptop-light {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+@keyframes bot-laptop-in {
+  from { transform: translateY(52px); }
+  to { transform: none; }
+}
+.bot-head {
+  transform-origin: 52px 0;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bot-head-working {
+  transform: scale(0.9);
+}
+.bot-eyes-working {
+  animation:
+    bot-eyes-peek 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    bot-read 3.2s ease-in-out 0.45s infinite;
+}
+.bot-laptop {
+  animation: bot-laptop-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.bot-laptop-light {
+  animation: bot-laptop-light 2.4s ease-in-out infinite;
+}
+/* Needs you (BotHand): the laptop goes, the head draws aside, and an arm
+   rises beside it and waves from the elbow — twice, then a rest. */
+@keyframes bot-hand-in {
+  from { transform: translateY(44px); }
+  to { transform: none; }
+}
+@keyframes bot-wave {
+  0%, 56%, 100% { transform: rotate(0deg); }
+  12% { transform: rotate(-16deg); }
+  26% { transform: rotate(12deg); }
+  40% { transform: rotate(-16deg); }
+  50% { transform: rotate(6deg); }
+}
+.bot-head-waving {
+  transform: translate(-14px, 10px) scale(0.76);
+}
+.bot-hand {
+  animation: bot-hand-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.bot-hand-wave {
+  transform-origin: 98px 58px;
+  animation: bot-wave 2.2s ease-in-out 0.4s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bot-eyes,
+  .bot-eye,
+  .bot-halo,
+  .bot-laptop,
+  .bot-laptop-light,
+  .bot-hand,
+  .bot-hand-wave {
+    animation: none;
+  }
+  .bot-head {
+    transition: none;
+  }
+  .bot-eyes-working {
+    animation: none;
+    transform: translate(0, -11px);
+  }
+}

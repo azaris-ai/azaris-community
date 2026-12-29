@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Connect to Azaris</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1 id="title">Connect this Mac to Azaris</h1>
+  <p id="status" class="muted">Starting…</p>
+  <div id="codeBox" class="hidden">
+    <p>Check that azaris.ai shows this code, then click Approve:</p>
+    <div id="code" class="code"></div>
+    <p class="muted">Device key <span id="fp" class="fp"></span></p>
+  </div>
+  <div class="row">
+    <button id="open" class="hidden">Open azaris.ai again</button>
+    <button id="cancel">Cancel</button>
+  </div>
+  <script src="pairing.js"></script>
+</body>
+</html>

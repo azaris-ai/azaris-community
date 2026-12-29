@@ -1,0 +1,138 @@
+name: Desktop preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Platform to verify
+        type: choice
+        options: [all, mac-arm64, mac-x64, win-x64, linux-x64]
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    if: github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      digest: ${{ steps.export.outputs.digest }}
+      platforms: ${{ steps.export.outputs.platforms }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare one reviewed source tree for every platform
+        id: export
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          platforms=$(jq -c --arg target "$TARGET" '[.[] | select($target == "all" or .target == $target)]' <<'JSON'
+          [
+            {"runner":"macos-15", "target":"mac-arm64", "extension":"dmg"},
+            {"runner":"macos-15-intel", "target":"mac-x64", "extension":"dmg"},
+            {"runner":"windows-2025", "target":"win-x64", "extension":"exe"},
+            {"runner":"ubuntu-24.04", "target":"linux-x64", "extension":"AppImage"}
+          ]
+          JSON
+          )
+          test "$platforms" != '[]'
+          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
+          python3 -B scripts/preflight.py --release
+          python3 -B scripts/source_candidate.py --generic-icons candidate.zip
+          echo "digest=$(sha256sum candidate.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-preview-source
+          path: candidate.zip
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  package:
+    needs: source
+    if: github.event.repository.private
+    name: Preview ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.source.outputs.platforms) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: azaris-community/apps/desktop
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-preview-source
+      - name: Verify and unpack the source candidate
+        working-directory: .
+        env:
+          EXPECTED: ${{ needs.source.outputs.digest }}
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            echo "$EXPECTED  candidate.zip" | shasum -a 256 -c -
+          else
+            echo "$EXPECTED  candidate.zip" | sha256sum -c -
+          fi
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -m zipfile -e candidate.zip .
+          else
+            unzip -q candidate.zip
+          fi
+          cd azaris-community
+          git init -q
+          git config core.autocrlf false
+          git add .
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.26.10
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Build web app
+        working-directory: azaris-community/apps/web
+        run: |
+          npm ci
+          npm run build
+      - name: Test desktop and bundled Replay
+        run: |
+          npm ci
+          npm test
+          npm run prepare-app
+          node smoke.cjs
+      - name: Build preview installer
+        # The package script runs electron-builder with --publish never.
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm run package
+          node verify-preview.cjs
+      - name: Check installer and record SHA-256
+        working-directory: azaris-community/apps/desktop/dist/release
+        run: |
+          files=(Azaris-*-${{ matrix.target }}-preview.${{ matrix.extension }})
+          if [[ ${#files[@]} != 1 || ! -s "${files[0]}" ]]; then
+            echo "Expected one nonempty preview installer for ${{ matrix.target }}." >&2
+            exit 1
+          fi
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            shasum -a 256 "${files[0]}" > SHA256SUMS
+          else
+            sha256sum "${files[0]}" > SHA256SUMS
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-preview-${{ matrix.target }}
+          path: |
+            azaris-community/apps/desktop/dist/release/Azaris-*-${{ matrix.target }}-preview.${{ matrix.extension }}
+            azaris-community/apps/desktop/dist/release/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

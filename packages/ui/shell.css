@@ -1,0 +1,115 @@
+/* Shared responsive workspace shell layout (@azaris/ui/shell.css).
+ * Imported by Azaris Community (apps/web/src/theme.css) and the hosted app
+ * (apps/web/app/globals.css). Plain CSS: no Tailwind directives, so either
+ * build can import it. Every rule is scoped to `.az-shell*` classes, and
+ * `[hidden]` is handled explicitly so shell/pane hiding always wins even when
+ * imported unlayered after Tailwind utilities. */
+
+.az-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.az-shell-takeover {
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.az-shell-agents,
+.az-shell-chats,
+.az-shell-mobile-nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.az-shell-mobile-nav {
+  flex: 1;
+}
+
+.az-shell-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.az-shell-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.az-shell-main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.az-shell-main[data-scroll="auto"] {
+  overflow: auto;
+}
+
+@media (max-width: 767px) {
+  .az-shell-agents,
+  .az-shell-chats {
+    flex: 1;
+    width: 100%;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .az-shell:not([data-mobile-pane="agents"]) > .az-shell-agents,
+  .az-shell:not([data-mobile-pane="chats"]) > .az-shell-chats,
+  .az-shell:not([data-mobile-pane="workspace"]) > .az-shell-pane,
+  .az-shell[data-mobile-pane="workspace"] > .az-shell-mobile-nav {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .az-shell {
+    flex-direction: row;
+  }
+
+  .az-shell-agents {
+    flex: none;
+    width: var(--az-shell-agents-width, 208px);
+  }
+
+  .az-shell-chats {
+    flex: none;
+    width: var(--az-shell-chats-width, 272px);
+  }
+
+  .az-shell[data-compact="true"] > .az-shell-agents {
+    width: var(--az-shell-agents-compact-width, 76px);
+  }
+
+  .az-shell[data-compact="true"] > .az-shell-chats {
+    width: var(--az-shell-chats-compact-width, 244px);
+  }
+
+  .az-shell-mobile-nav {
+    display: none;
+  }
+}
+
+.az-shell[hidden],
+.az-shell-agents[hidden],
+.az-shell-chats[hidden],
+.az-shell-pane[hidden],
+.az-shell-mobile-nav[hidden] {
+  display: none !important;
+}

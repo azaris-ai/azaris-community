@@ -1,0 +1,127 @@
+/* The frame around the pages and the windows it opens. The sidebar, the bar over
+ * a page and the phone's lists draw themselves, in shared/. */
+.fr-app {
+  --quiet: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+  --ink: color-mix(in oklab, var(--foreground) 85%, transparent);
+  --hover-ink: color-mix(in oklab, var(--foreground) 6%, transparent);
+  height: 100dvh; overflow: hidden;
+}
+/* Layered, so that a link's own colour wins, Tailwind's included. */
+@layer base { .fr-app a { color: inherit; } }
+.fr-workspace { display: flex; height: 100%; }
+/* Black from the start: the cockpit is dark in every theme. */
+.fr-speak { height: 100%; overflow: hidden; background: #000; }
+.fr-side { display: flex; flex: none; height: 100%; }
+.fr-phone { display: flex; flex-direction: column; width: 100%; height: 100%; }
+.fr-bar { flex: none; }
+.fr-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.fr-beside { flex: 1; display: flex; min-width: 0; }
+.fr-dock { display: contents; }
+.fr-page { flex: 1; min-height: 0; overflow-y: auto; }
+.fr-computer { display: flex; flex: none; align-items: flex-start; gap: 8px; padding: 8px 16px; border-bottom: 1px solid rgb(245 158 11 / 20%); background: rgb(245 158 11 / 6%); color: rgb(253 230 138 / 90%); font-size: 12px; line-height: 16px; }
+.fr-computer > svg { flex: none; margin-top: 1px; }
+.fr-computer > span { flex: 1; min-width: 0; }
+.fr-computer > button { flex: none; margin: -4px; padding: 4px; border-radius: 6px; color: inherit; }
+.fr-computer > button:hover { color: var(--foreground); }
+.fr-count { border-color: var(--border); background: color-mix(in oklab, var(--muted) 35%, transparent); color: var(--muted-foreground); }
+.fr-count > span button { margin-left: 4px; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; color: var(--foreground); }
+.fr-cut { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fr-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fr-spin { animation: fr-spin 1s linear infinite; }
+@keyframes fr-spin { to { transform: rotate(360deg); } }
+.fr-screen-loading { padding: 24px; }
+.fr-notice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; padding: 24px; text-align: center; }
+.fr-notice h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 28px; }
+.fr-notice p { margin: 0 0 12px; font-size: 14px; color: var(--muted-foreground); }
+
+/* Avatar */
+.fr-avatar { position: relative; display: inline-flex; flex: none; }
+.fr-avatar-tile {
+  align-items: center; justify-content: center; overflow: hidden; line-height: 1;
+  background: var(--tile); box-shadow: 0 0 0 1px var(--tile-edge);
+}
+.fr-avatar-inside { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.fr-avatar-inside img { width: 100%; height: 100%; object-fit: cover; }
+.fr-avatar-working { transform: translateY(-22%) scale(.85); }
+.fr-avatar-waving { transform: translate(-13%, 9%) scale(.76); }
+.fr-avatar-letter { font-weight: 600; color: var(--tile-ink); }
+.fr-avatar-tile > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Menus */
+.fr-menu-56 { width: 224px; }
+.fr-feedback { display: grid; gap: 12px; justify-items: start; }
+.fr-feedback > [class] { margin: 0; }
+.fr-feedback textarea, .fr-feedback .ui-dialog-footer { width: 100%; }
+
+/* Sidebar foot */
+.fr-footer { flex: none; display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.fr-phone-footer { flex: none; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+.fr-footer-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border-radius: 14px; text-align: left; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+.fr-footer-row:is(:hover, [aria-expanded=true]) { background: var(--hover); color: var(--foreground); }
+.fr-footer-row > span:first-child { display: flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; }
+.fr-footer-row > span:first-child svg { width: 18px; height: 18px; }
+.fr-footer-row > .fr-cut { flex: 1; }
+.fr-footer-row > svg:last-child { color: var(--faint); }
+.fr-account { color: var(--foreground); }
+.fr-account-face { display: flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--muted); font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
+.fr-account-dot { flex: none; border-radius: 50%; }
+.fr-account-dot .fr-account-face { width: 36px; height: 36px; font-size: 13px; }
+.fr-account-dot[aria-expanded=true] .fr-account-face { box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 40%, transparent); }
+.fr-footer-compact { align-items: center; gap: 4px; padding: 8px 0; border-top: 1px solid var(--border); }
+.fr-footer-compact .fr-footer-row { justify-content: center; width: 40px; height: 40px; padding: 0; }
+.fr-update { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; height: 36px; margin: 0 0 4px 4px; padding: 0 14px; border-radius: 18px; font-size: 13px; font-weight: 600; background: var(--muted); color: var(--muted-foreground); }
+.fr-update svg { flex: none; }
+.fr-update-ready { background: #0a84ff; color: #fff; }
+.fr-update-ready:hover { background: color-mix(in srgb, #0a84ff 90%, transparent); }
+.fr-update-compact { justify-content: center; width: 36px; margin: 0; padding: 0; }
+
+/* Settings and Usage */
+.fr-account-page { display: flex; flex-direction: column; height: 100%; }
+.fr-account-page > header {
+  position: relative; display: flex; flex: none; align-items: center; min-height: calc(48px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0;
+  border-bottom: 1px solid var(--border); background: var(--soft);
+}
+.fr-account-page > header > button:first-child { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px 0 6px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+.fr-account-page > header > button:first-child:hover { background: var(--hover); color: var(--foreground); }
+.fr-account-page > header h1 { position: absolute; left: 50%; max-width: 45%; margin: 0; overflow: hidden; transform: translateX(-50%); white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 600; letter-spacing: -.025em; }
+.fr-account-page .fr-account-dot { margin-left: auto; }
+.fr-account-page > main { flex: 1; min-height: 0; overflow-y: auto; }
+@media (max-width: 767px) { .fr-account-page > header > button:first-child > span { display: none; } }
+
+/* Windows */
+.fr-create { display: flex; flex-direction: column; gap: 20px; }
+.fr-create .ui-dialog-footer .fr-cut { max-width: 192px; }
+.fr-create-name { display: flex; align-items: flex-start; gap: 16px; }
+.fr-create-name > div { flex: 1; min-width: 0; }
+.fr-create-name > :first-child { flex: none; }
+.fr-create-name input { display: block; width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; outline: none; background: var(--background); font-size: 15px; }
+.fr-create-name input::placeholder { color: color-mix(in oklab, var(--muted-foreground) 50%, transparent); }
+.fr-create-name input:focus { border-color: color-mix(in oklab, var(--primary) 60%, transparent); }
+.fr-create-name p, .fr-create-note, .fr-create-error { margin: 6px 0 0; font-size: 12.5px; line-height: 20px; color: var(--muted-foreground); }
+.fr-create-name p[data-error], .fr-create-error { color: var(--red); }
+.fr-create-error { margin: 0; }
+.fr-colors { display: grid; grid-template-columns: repeat(10, 28px); justify-content: space-between; row-gap: 10px; }
+.fr-colors label { position: relative; display: flex; width: 28px; height: 28px; border-radius: 10px; cursor: pointer; transition: transform .15s; }
+.fr-colors label:hover { transform: scale(1.1); }
+.fr-colors input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.fr-colors label:has(:checked) { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px color-mix(in oklab, var(--foreground) 70%, transparent); }
+.fr-colors label:has(:focus-visible) { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ring); }
+.fr-delete label { display: block; font-size: 12px; color: var(--muted-foreground); }
+.fr-delete code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--foreground); }
+.fr-delete input { display: block; width: 100%; height: 36px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; outline: none; background: var(--background); font-size: 13px; color: var(--foreground); }
+.fr-delete input:focus { border-color: color-mix(in oklab, var(--red-strong) 50%, transparent); }
+.fr-delete p { margin: 12px 0 0; font-size: 12px; color: var(--red); }
+.fr-dialog-button {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: color-mix(in oklab, var(--input) 30%, transparent); font-size: 13px; font-weight: 500;
+}
+.fr-dialog-button:hover { background: color-mix(in oklab, var(--muted) 40%, transparent); }
+.fr-dialog-button:disabled { opacity: .5; pointer-events: none; }
+.fr-dialog-primary { border-color: transparent; background: var(--primary); color: var(--primary-foreground); }
+.fr-dialog-primary:hover { background: color-mix(in oklab, var(--primary) 90%, transparent); }
+.fr-dialog-danger { border-color: transparent; background: color-mix(in oklab, var(--red-strong) 90%, transparent); color: #fff; }
+.fr-dialog-danger:hover { background: var(--red-strong); }
+.fr-dialog-warn { border-color: color-mix(in oklab, var(--red-strong) 40%, transparent); background: color-mix(in oklab, var(--red-strong) 10%, transparent); color: var(--red); }
+.fr-dialog-warn:hover { background: color-mix(in oklab, var(--red-strong) 20%, transparent); }
+
+@media (prefers-reduced-motion: reduce) { .fr-avatar-inside { transition: none; } }

@@ -1,0 +1,69 @@
+/* Speak's HUD. The transcript, cards and composer inside the stage are the
+   real chat components. The scope points the theme tokens at the HUD palette,
+   so everything (tool rows, approval cards, attachment chips, the composer)
+   arrives in HUD colours. Body copy stays a readable near-white on navy; the
+   HUD blue is framing, never paragraph text. */
+.azaris-scope {
+  /* Speak's blue unless the cockpit's root sets the agent's palette inline
+     (lib/speak-palette.ts). Channels, so the translucent tokens below follow. */
+  --hud: #4cc3ff;
+  --hud-rgb: 76 195 255;
+  --hud-ice: #aee6ff;
+  --hud-ice-rgb: 174 230 255;
+  --background: rgba(6, 15, 27, 0.82);
+  --foreground: #dff1ff;
+  --card: rgba(8, 20, 34, 0.72);
+  --card-foreground: #dff1ff;
+  --popover: #061424;
+  --popover-foreground: #dff1ff;
+  --primary: var(--hud);
+  --primary-foreground: #04121f;
+  --secondary: rgb(var(--hud-rgb) / 0.1);
+  --secondary-foreground: #dff1ff;
+  --muted: rgb(var(--hud-rgb) / 0.08);
+  --muted-foreground: rgb(var(--hud-ice-rgb) / 0.62);
+  --accent: rgb(var(--hud-rgb) / 0.14);
+  --accent-foreground: #eaf7ff;
+  --destructive: #ff8a6b;
+  --destructive-foreground: #1a0a05;
+  --border: rgb(var(--hud-rgb) / 0.24);
+  --input: rgb(var(--hud-rgb) / 0.24);
+  --ring: var(--hud);
+  --surface: rgba(8, 20, 34, 0.72);
+  /* The HUD has no curves: its badges, brackets and console are all square,
+     so the chat pieces lose their radii inside it. rounded-full is a literal
+     in Tailwind, not a token, hence the rule below it. */
+  --radius: 3px;
+}
+.azaris-scope .rounded-full {
+  border-radius: 2px;
+}
+/* The transcript at the HUD's scale: Chat's 15px body and 14px tables are a
+   size too large next to chrome set at 9 to 10px. */
+.azaris-scope .text-\[15px\] {
+  font-size: 13px;
+}
+.azaris-scope .text-\[14px\] {
+  font-size: 12.5px;
+}
+/* The topic row is the console's header strip, ruled off from the voice link
+   row under it. */
+.azaris-scope [data-topic-bar] {
+  border-bottom: 1px solid rgb(var(--hud-rgb) / 0.18);
+}
+@media (prefers-reduced-motion: reduce) {
+  .azaris-scope * {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
+
+@keyframes azaris-rotate {
+  from { transform: rotate(0); }
+  to { transform: rotate(360deg); }
+}
+@keyframes azaris-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
+}
