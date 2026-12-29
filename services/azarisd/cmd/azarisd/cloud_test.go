@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostinstall"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostinstall"
 	"github.com/coder/websocket"
 	"github.com/google/uuid"
 	"github.com/hashicorp/yamux"

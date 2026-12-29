@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostbundle"
-	"github.com/azaris-ai/community/services/azarisd/internal/hosttunnel"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostbundle"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hosttunnel"
 )
 
 // Guest layout, on the VM's data disk (symlinked at /mnt/azaris):

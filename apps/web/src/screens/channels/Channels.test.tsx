@@ -244,7 +244,7 @@ it('offers a feedback draft without sending any data', async () => {
   expect(page.textContent).toContain('Request an app')
   const text = 'Please support app A & B\n#more context'
   const url = new URL(issueDraft('Integration', text))
-  expect(url.origin + url.pathname).toBe('https://github.com/azaris-ai/community/issues/new')
+  expect(url.origin + url.pathname).toBe('https://github.com/azaris-ai/azaris-community/issues/new')
   expect(url.searchParams.get('body')).toBe(text)
   expect(url.searchParams.get('title')).not.toContain('more context')
 })

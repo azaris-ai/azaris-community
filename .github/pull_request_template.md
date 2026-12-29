@@ -6,6 +6,6 @@ Say which parts were largely written by an AI tool, if any.
 
 ## Contributor agreement
 
-Each author posts this as a comment on the pull request, from their own account. It refers to the [Contributor Agreement v1](https://github.com/azaris-ai/community/blob/main/CONTRIBUTING.md).
+Each author posts this as a comment on the pull request, from their own account. It refers to the [Contributor Agreement v1](https://github.com/azaris-ai/azaris-community/blob/main/CONTRIBUTING.md).
 
 > I agree to the Azaris Community Contributor Agreement v1 in CONTRIBUTING.md for my contributions to this pull request, and I have the right to make its grants.

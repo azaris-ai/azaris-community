@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostruntime"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostruntime"
 )
 
 // fakeMac answers dscl and launchctl like a Mac would, from in-memory state.

@@ -12,7 +12,7 @@ Copyright in Honcho stays with its authors. Copyright 2026 Azaris LLC in the cha
 
 ## If other people use it over a network
 
-Local is made for one person on their own computer. If you let others use it, section 13 of the AGPL asks you to offer them the source of the modified Honcho, free of charge and where they can see it. **Settings → Account** links here. Each [Community release](https://github.com/azaris-ai/community/releases) has that source as `honcho-source.tar.gz`. If you change Honcho further, offer your own version. If you pass on a built image, publish the source that belongs to it beside it.
+Local is made for one person on their own computer. If you let others use it, section 13 of the AGPL asks you to offer them the source of the modified Honcho, free of charge and where they can see it. **Settings → Account** links here. Each [Community release](https://github.com/azaris-ai/azaris-community/releases) has that source as `honcho-source.tar.gz`. If you change Honcho further, offer your own version. If you pass on a built image, publish the source that belongs to it beside it.
 
 ## Files changed from upstream
 

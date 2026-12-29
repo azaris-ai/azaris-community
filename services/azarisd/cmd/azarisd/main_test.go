@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azaris-ai/community/services/azarisd/internal/hostbundle"
-	"github.com/azaris-ai/community/services/azarisd/internal/hostinstall"
-	"github.com/azaris-ai/community/services/azarisd/internal/hostipc"
-	"github.com/azaris-ai/community/services/azarisd/internal/hostruntime"
-	"github.com/azaris-ai/community/services/azarisd/internal/hosttunnel"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostbundle"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostinstall"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostipc"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hostruntime"
+	"github.com/azaris-ai/azaris-community/services/azarisd/internal/hosttunnel"
 )
 
 const (
