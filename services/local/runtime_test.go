@@ -12,7 +12,7 @@ import (
 )
 
 func TestInstructionsKeepWhatPeopleWrote(t *testing.T) {
-	home := t.TempDir()
+	home := tempDir(t)
 	path := filepath.Join(home, "SOUL.md")
 	read := func() string {
 		raw, err := os.ReadFile(path)
@@ -66,7 +66,7 @@ func TestInstructionsKeepWhatPeopleWrote(t *testing.T) {
 }
 
 func TestRenameAndOwnerReachTheInstructions(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	soul := func() string {
 		raw, _ := os.ReadFile(filepath.Join(s.backend.(*managedRuntime).hermesHome, "SOUL.md"))
 		return string(raw)
@@ -101,7 +101,7 @@ func TestRenameAndOwnerReachTheInstructions(t *testing.T) {
 }
 
 func TestStopSurvivesARestart(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	m := newTestManaged(t, dir, nil)
 	if code, got := setupReq(t, m, "POST", `{"provider":"openai","model":"gpt-6-sol","apiKey":"test-only-key"}`); code != 200 {
 		t.Fatal(got)
@@ -136,7 +136,7 @@ func TestStopSurvivesARestart(t *testing.T) {
 }
 
 func TestAnAgentWithoutAnAIDoesNotStart(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := chatServer(t, dir, newTestManaged(t, dir, nil))
 	for _, action := range []string{"start", "restart"} {
 		if got := request(s, "", "agent/power", map[string]any{"action": action}); got.Code != 409 || !strings.Contains(got.Body.String(), "Connect a model provider") {
@@ -149,7 +149,7 @@ func TestAnAgentWithoutAnAIDoesNotStart(t *testing.T) {
 // the same job again.
 func TestStoppingAnAgentEndsItsReplies(t *testing.T) {
 	for _, actions := range [][]string{{"stop", "start"}, {"restart"}} {
-		dir := t.TempDir()
+		dir := tempDir(t)
 		m := newTestManaged(t, dir, nil, "AZARIS_FAKE_HERMES_BUSY=1")
 		setupReq(t, m, "POST", `{"provider":"openai","model":"gpt-6-sol","apiKey":"test-only-key"}`)
 		waitConnected(t, m)
@@ -183,7 +183,7 @@ func TestStoppingAnAgentEndsItsReplies(t *testing.T) {
 
 // What the computer answers is not to be trusted: the agent lives there.
 func TestAnOddAnswerFromTheComputer(t *testing.T) {
-	bin := t.TempDir()
+	bin := tempDir(t)
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
 	d := &disk{&agentComputer{host: "computer", keys: bin}, &agentUser{1}}
 	for _, answer := range []string{`{}`, `null`, `[]`, `hello`, ``, `{"entry":null}`, `{"entry":{"size":-1}}`} {
@@ -203,7 +203,7 @@ func TestAnOddAnswerFromTheComputer(t *testing.T) {
 
 // Nothing listens where the computer should be: every page can say so.
 func TestTheStatusSaysTheComputerIsOff(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	m := newTestManaged(t, dir, nil)
 	s := chatServer(t, dir, m)
 	if st := into[map[string]any](t, request(s, "", "status", nil), 200); st["computer"] != nil {
@@ -241,7 +241,7 @@ func TestLogsHideSecrets(t *testing.T) {
 		}
 	}
 
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	m := s.backend.(*managedRuntime)
 	os.MkdirAll(filepath.Join(m.hermesHome, "logs"), 0o700)
 	os.WriteFile(filepath.Join(m.hermesHome, "logs", "agent.log"), []byte("started\npassword="+made+"\n"), 0o600)
@@ -255,7 +255,7 @@ func TestLogsHideSecrets(t *testing.T) {
 }
 
 func TestNewAgentsFollowTheMainConnection(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	main := s.backend.(*managedRuntime)
 	save := func(s managedSettingsFile) {
 		main.mu.Lock()
@@ -312,7 +312,7 @@ func askFS(t *testing.T, req fsRequest, body string) (fsReply, string) {
 }
 
 func TestComputerFiles(t *testing.T) {
-	home := t.TempDir()
+	home := tempDir(t)
 	t.Setenv("HOME", home)
 	name := `odd "name"; $(x) ünï.txt`
 	if r, _ := askFS(t, fsRequest{Op: "write", Path: "~/a/" + name, Size: 5}, "hello"); r.Error != "" {
@@ -352,7 +352,7 @@ func TestComputerFiles(t *testing.T) {
 }
 
 func TestMailSettingsMove(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	state := filepath.Join(dir, managedStateDir)
 	from, to := filepath.Join(state, oldMailFile), filepath.Join(state, mailDir, oldMailFile)
 	prepare := func(want string) {
@@ -380,7 +380,7 @@ func TestMailSettingsMove(t *testing.T) {
 }
 
 func TestAgentsNeverShareAUser(t *testing.T) {
-	p := &agentPlaces{path: filepath.Join(t.TempDir(), "users.json")}
+	p := &agentPlaces{path: filepath.Join(tempDir(t), "users.json")}
 	p.saved.Users = map[string]int{defaultAgent: 1}
 	p.saved.Computer = true
 	slot := func(id string) int {
@@ -415,7 +415,7 @@ func TestAgentsNeverShareAUser(t *testing.T) {
 }
 
 func TestEarlierRostersOpen(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	os.MkdirAll(filepath.Join(dir, managedStateDir), 0o700)
 	os.WriteFile(filepath.Join(dir, managedStateDir, "agents.json"), []byte(`[{"id":"default","name":"Old name","color":"#000000"}]`), 0o600)
 	s := liveServer(t, dir)

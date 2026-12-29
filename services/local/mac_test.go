@@ -29,7 +29,7 @@ type fakeMac struct {
 
 func macServerFor(t *testing.T) (*server, *httptest.Server) {
 	t.Helper()
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.Host = "127.0.0.1:3210"
 		s.ServeHTTP(w, r)
@@ -288,7 +288,7 @@ func TestOnlyTheAppReachesTheMac(t *testing.T) {
 // Nobody who writes in a group, and no guest, gets to the owner's Mac.
 func TestTheMacIsForTheOwnerInPrivate(t *testing.T) {
 	release := make(chan string)
-	s := chatServer(t, t.TempDir(), held(release))
+	s := chatServer(t, tempDir(t), held(release))
 	defer close(release)
 	speakAs(t, s, accessGuest, nil)
 	if got := said(t, onMac(s, "local_files_read", `{"path":"~/a"}`)); !strings.Contains(got, "in private") {
@@ -354,7 +354,7 @@ func TestMacSafeName(t *testing.T) {
 
 func TestFilesComeFromTheMac(t *testing.T) {
 	s, web := macServerFor(t)
-	bin := t.TempDir()
+	bin := tempDir(t)
 	saw := filepath.Join(bin, "saw")
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
 	// The agents' computer, where plan.txt is taken.
@@ -427,7 +427,7 @@ func TestACancelThatCannotBeSaidEndsTheConnection(t *testing.T) {
 
 func TestACallEndsWithTheRepliesItCouldBeFor(t *testing.T) {
 	release := make(chan string)
-	s := chatServer(t, t.TempDir(), held(release))
+	s := chatServer(t, tempDir(t), held(release))
 	defer close(release)
 	ctx, end, ok := s.chats.whilePrivate(t.Context())
 	if !ok || ctx.Err() != nil {

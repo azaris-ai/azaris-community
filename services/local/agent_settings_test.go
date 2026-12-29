@@ -49,7 +49,7 @@ func multipartRequest(t *testing.T, s *server, agent, path, name string, data []
 var tinyPNG, _ = base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 
 func TestAgentLook(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	// A roster from before looks existed.
 	os.MkdirAll(filepath.Join(dir, managedStateDir), 0o700)
 	os.WriteFile(filepath.Join(dir, managedStateDir, "agents.json"), []byte(`[{"id":"default","name":"Old name","color":"#000000"}]`), 0o600)
@@ -160,7 +160,7 @@ func TestPlanAccount(t *testing.T) {
 }
 
 func TestFollowAndApplyConnections(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	other := newAgent(t, s, "Second", 201)
 	wire := func(agent string) *managedRuntime {
 		slot := s.agents.acquire(agent)
@@ -211,7 +211,7 @@ func TestFollowAndApplyConnections(t *testing.T) {
 }
 
 func TestStorage(t *testing.T) {
-	home := t.TempDir()
+	home := tempDir(t)
 	t.Setenv("HOME", home)
 	put := func(rel string, size int) {
 		path := filepath.Join(home, rel)
@@ -223,7 +223,7 @@ func TestStorage(t *testing.T) {
 	put("projects/site/video.mov", 120<<20)
 	put(".npm/_cacache/x", 2<<20)
 	put("notes.txt", 10)
-	outside := filepath.Join(t.TempDir(), "big")
+	outside := filepath.Join(tempDir(t), "big")
 	os.WriteFile(outside, make([]byte, 110<<20), 0o600)
 	os.Symlink(filepath.Dir(outside), filepath.Join(home, "link"))
 	reply, _ := askFS(t, fsRequest{Op: "measure"}, "")
@@ -293,7 +293,7 @@ func TestImportAnAgent(t *testing.T) {
 		".hermes/profiles/sales/skills/a/b.txt": "x",
 	}
 	for _, zipped := range []bool{true, false} {
-		s := liveServer(t, t.TempDir())
+		s := liveServer(t, tempDir(t))
 		home := s.backend.(*managedRuntime).hermesHome
 		os.MkdirAll(filepath.Join(home, "skills/mail/triage"), 0o700)
 		os.WriteFile(filepath.Join(home, "skills/mail/triage/SKILL.md"), []byte("mine"), 0o600)

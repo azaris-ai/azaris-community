@@ -16,7 +16,7 @@ import (
 // along: their own, the agent's from a chat of theirs, or anybody else's.
 func TestWhoseWordsAnOwnersMessageHolds(t *testing.T) {
 	var heard string
-	dir := t.TempDir()
+	dir := tempDir(t)
 	model := scripted(func(ctx context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		heard = turnAccess(ctx)
 		if strings.Contains(prompt, "[Message from P777") {
@@ -110,7 +110,7 @@ func TestWhoseWordsAnOwnersMessageHolds(t *testing.T) {
 // has written in.
 func TestAnsweringWhatTheAgentPostedKeepsTheComputer(t *testing.T) {
 	var heard string
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 		heard = turnAccess(ctx)
 		emit("ok")
 		return evDone
@@ -146,7 +146,7 @@ func TestAnsweringThatAFileIsTooLarge(t *testing.T) {
 	const note = "report.pdf is too large to send here. It is in this chat in Azaris."
 	var heard string
 	server := func(t *testing.T) *server {
-		return chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
+		return chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 			heard = turnAccess(ctx)
 			emit("ok")
 			return evDone

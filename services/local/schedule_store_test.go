@@ -38,7 +38,7 @@ type oldScheduleDoc struct {
 }
 
 func TestAnOlderReleaseCanReadTheRoutines(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	path := filepath.Join(dir, "azaris", scheduleFile)
 	clk := &fakeClock{t: schedT0}
 	day := func(d int) time.Time { return schedT0.Add(time.Duration(d) * 24 * time.Hour) }
@@ -138,7 +138,7 @@ func TestAnOlderReleaseCanReadTheRoutines(t *testing.T) {
 func TestARoutineSurvivesHalfASave(t *testing.T) {
 	for _, change := range [][2]string{{scheduleFreqDaily, scheduleFreqMonthly}, {scheduleFreqMonthly, scheduleFreqDaily}} {
 		for blocked := range 2 {
-			dir := filepath.Join(t.TempDir(), "azaris")
+			dir := filepath.Join(tempDir(t), "azaris")
 			os.MkdirAll(dir, 0o700)
 			paths := []string{filepath.Join(dir, scheduleFile), filepath.Join(dir, routineFile)}
 			task := &scheduleTask{ID: "r1", Name: "n", Prompt: "p", Frequency: change[0], At: schedT0, Runs: []scheduleRun{}}

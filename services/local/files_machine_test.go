@@ -7,7 +7,7 @@ import (
 )
 
 func TestLiveViewLeavesOutSecrets(t *testing.T) {
-	home := t.TempDir()
+	home := tempDir(t)
 	for _, name := range []string{
 		"notes/plan.md", "site/index.html", ".hermes/skills/a/SKILL.md", "photo.png",
 		".ssh/id_ed25519", ".env", "site/.env.local", "keys/server.pem", ".config/app/credentials.json", "site/node_modules/x/index.js", ".git-credentials",

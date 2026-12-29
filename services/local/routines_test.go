@@ -107,7 +107,7 @@ func TestMissedRuns(t *testing.T) {
 		{"2026-12-16T09:00", 3 * time.Hour, true},
 		{"2026-12-16T09:00", 72 * time.Hour, false},
 	} {
-		dir, clk, rec := t.TempDir(), &fakeClock{t: schedT0}, &runRecorder{}
+		dir, clk, rec := tempDir(t), &fakeClock{t: schedT0}, &runRecorder{}
 		s := newTestScheduler(t, dir, "managed", rec, clk)
 		if code, _, msg := schedPost(t, s, map[string]any{"action": "create", "name": "a", "prompt": "p", "schedule": c.schedule, "timeZone": "UTC"}); code != 200 {
 			t.Fatal(msg)
@@ -137,7 +137,7 @@ func TestRunsMissedAsleep(t *testing.T) {
 		{"2026-12-16T09:00", 72 * time.Hour, runMissed, ""},
 	} {
 		clk, rec := &fakeClock{t: schedT0}, &runRecorder{}
-		s := newTestScheduler(t, t.TempDir(), "managed", rec, clk)
+		s := newTestScheduler(t, tempDir(t), "managed", rec, clk)
 		if code, _, msg := schedPost(t, s, map[string]any{"action": "create", "name": "a", "prompt": "p", "schedule": c.schedule, "timeZone": "UTC"}); code != 200 {
 			t.Fatal(msg)
 		}
@@ -157,7 +157,7 @@ func TestRunsMissedAsleep(t *testing.T) {
 
 func TestOneTimeRoutines(t *testing.T) {
 	clk, rec := &fakeClock{t: schedT0}, &runRecorder{}
-	s := newTestScheduler(t, t.TempDir(), "managed", rec, clk)
+	s := newTestScheduler(t, tempDir(t), "managed", rec, clk)
 	post := func(body map[string]any) scheduleTaskJSON {
 		t.Helper()
 		code, r, msg := schedPost(t, s, body)
@@ -202,14 +202,14 @@ func TestOneTimeRoutines(t *testing.T) {
 
 func TestRoutineResultsGoToUpdates(t *testing.T) {
 	replies := make(chan string, 4)
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		if strings.Contains(prompt, "fail") {
 			return evError("The model is out of credits.")
 		}
 		emit(<-replies)
 		return evDone
 	}))
-	if err := s.startRoutines(t.Context(), t.TempDir(), "managed"); err != nil {
+	if err := s.startRoutines(t.Context(), tempDir(t), "managed"); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(s.workspace.routines.Close)
@@ -305,7 +305,7 @@ func TestRoutineResultsGoToUpdates(t *testing.T) {
 
 // Results from before Updates kept its own copy are still there, as read.
 func TestOldResultsMoveToUpdates(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	if err := os.MkdirAll(filepath.Join(dir, "azaris"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +315,7 @@ func TestOldResultsMoveToUpdates(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "azaris", scheduleFile), []byte(old), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	s := chatServer(t, t.TempDir(), held(nil))
+	s := chatServer(t, tempDir(t), held(nil))
 	for range 2 { // the second start must not bring back what was cleared
 		s.workspace = defaultWorkspace("managed")
 		if err := s.startRoutines(t.Context(), dir, "managed"); err != nil {
@@ -342,7 +342,7 @@ func TestOldResultsMoveToUpdates(t *testing.T) {
 
 func TestRoutineChecks(t *testing.T) {
 	var asked []string
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		asked = append(asked, prompt)
 		emit("news")
 		return evDone
@@ -395,7 +395,7 @@ func TestRoutineChecks(t *testing.T) {
 
 func TestRoutineDraft(t *testing.T) {
 	reply, during := "", func() {}
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, _ string, stream *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, _ string, stream *activityStream, emit func(string) error) event {
 		if !stream.background || stream.instructions == "" {
 			t.Error("the draft turn is not told what it is")
 		}
@@ -405,7 +405,7 @@ func TestRoutineDraft(t *testing.T) {
 		emit(reply)
 		return evDone
 	}))
-	if err := s.startRoutines(t.Context(), t.TempDir(), "managed"); err != nil {
+	if err := s.startRoutines(t.Context(), tempDir(t), "managed"); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(s.workspace.routines.Close)
@@ -480,7 +480,7 @@ func TestSessions(t *testing.T) {
 		}
 	}))
 	defer gateway.Close()
-	s := chatServer(t, t.TempDir(), replayBackend{})
+	s := chatServer(t, tempDir(t), replayBackend{})
 	if err := s.chats.openWith(newUUID(), "Rent", "Paid."); err != nil {
 		t.Fatal(err)
 	}

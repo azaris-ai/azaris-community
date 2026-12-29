@@ -24,7 +24,7 @@ func testCounter(t *testing.T, status *int) (*counter, *[]string, *time.Time) {
 	}))
 	t.Cleanup(srv.Close)
 	now := time.Date(2026, 12, 30, 9, 0, 0, 0, time.UTC) // a Wednesday
-	c := &counter{url: srv.URL, client: srv.Client(), now: func() time.Time { return now }, system: "mac", app: true, path: filepath.Join(t.TempDir(), countFile)}
+	c := &counter{url: srv.URL, client: srv.Client(), now: func() time.Time { return now }, system: "mac", app: true, path: filepath.Join(tempDir(t), countFile)}
 	return c, &got, &now
 }
 

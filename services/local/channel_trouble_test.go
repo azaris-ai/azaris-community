@@ -42,7 +42,7 @@ func TestACommandIsShownWhole(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
-	s := chatServer(t, t.TempDir(), asking("echo start\n"+strings.Repeat("echo '<b>' # line\n", 300)+"rm -rf ~/documents"))
+	s := chatServer(t, tempDir(t), asking("echo start\n"+strings.Repeat("echo '<b>' # line\n", 300)+"rm -rf ~/documents"))
 	f := newFakeTelegram(t)
 	pairedTelegram(t, f, newChannelDesk(s))
 	f.updates <- telegramSays(2, 42, "", "tidy up", "")
@@ -58,7 +58,7 @@ func TestACommandIsShownWhole(t *testing.T) {
 }
 
 func TestACommandTooLongToShowIsNotApprovedUnseen(t *testing.T) {
-	s := chatServer(t, t.TempDir(), asking(strings.Repeat("echo hi\n", 3000)+"rm -rf ~/documents"))
+	s := chatServer(t, tempDir(t), asking(strings.Repeat("echo hi\n", 3000)+"rm -rf ~/documents"))
 	desk, box := newChannelDesk(s), &inbox{}
 	say := func(text string) func() bool {
 		return desk.take(t.Context(), channelMessage{channel: "slack", key: "U1", text: text}, box.post)
@@ -77,7 +77,7 @@ func TestACommandTooLongToShowIsNotApprovedUnseen(t *testing.T) {
 
 // A request nobody got to see can't be answered.
 func TestARequestThatWasNotSentIsNotAnswered(t *testing.T) {
-	s := chatServer(t, t.TempDir(), asking("rm file"))
+	s := chatServer(t, tempDir(t), asking("rm file"))
 	desk := newChannelDesk(s)
 	m := channelMessage{channel: "slack", key: "U1", text: "go"}
 	tried := make(chan bool, 1)
@@ -90,7 +90,7 @@ func TestARequestThatWasNotSentIsNotAnswered(t *testing.T) {
 }
 
 func TestAYesToSomebodyElse(t *testing.T) {
-	s := chatServer(t, t.TempDir(), asking("rm file"))
+	s := chatServer(t, tempDir(t), asking("rm file"))
 	f := newFakeTelegram(t)
 	pairedTelegram(t, f, newChannelDesk(s))
 	f.updates <- telegramSays(2, 42, telegramGroup, "tidy up", "")
@@ -123,7 +123,7 @@ func hanging(opened chan<- bool) channelFile {
 }
 
 func TestASlowFileHoldsNobodyElseUp(t *testing.T) {
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		emit("heard " + prompt[strings.LastIndex(prompt, "\n")+1:])
 		return evDone
 	}))
@@ -327,7 +327,7 @@ func (a stuck) take(ctx context.Context, m channelMessage, post channelPost) fun
 
 func TestOldMessages(t *testing.T) {
 	var heard sync.Map
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		heard.Store("last", prompt)
 		emit("ok")
 		return evDone
@@ -404,7 +404,7 @@ func TestInkboxCatchesUp(t *testing.T) {
 
 func TestAskingAboutAPost(t *testing.T) {
 	var heard sync.Map
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 		note, _ := ctx.Value(turnNoteKey{}).(string)
 		heard.Store("note", note)
 		emit("ok")
@@ -438,11 +438,11 @@ func TestAskingAboutAPost(t *testing.T) {
 
 // A routine can send its result to any channel that reaches the owner.
 func TestRoutineResultsGoToChannels(t *testing.T) {
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 		emit("41 orders")
 		return evDone
 	}))
-	if err := s.startRoutines(t.Context(), t.TempDir(), "managed"); err != nil {
+	if err := s.startRoutines(t.Context(), tempDir(t), "managed"); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(s.workspace.routines.Close)

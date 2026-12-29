@@ -17,7 +17,7 @@ import (
 
 // signOutHermes stands in for `hermes auth logout <provider>`.
 func signOutHermes(t *testing.T) string {
-	path := filepath.Join(t.TempDir(), "hermes")
+	path := filepath.Join(tempDir(t), "hermes")
 	if err := os.WriteFile(path, []byte("#!/bin/sh\n[ \"$1 $2\" = 'auth logout' ] || exit 1\nprintf '{\"version\":1}' > \"$HERMES_HOME/auth.json\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func planRequest(m *managedRuntime, plan, body string) *httptest.ResponseRecorde
 }
 
 func TestOneSignInServesEveryAgent(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	names := map[string]string{"follower": newAgent(t, s, "Second", 201), "own": newAgent(t, s, "Third", 201)}
 	first, second, third := fakeAgent(t, s, defaultAgent), fakeAgent(t, s, names["follower"]), fakeAgent(t, s, names["own"])
 	set := func(m *managedRuntime, body string) {
@@ -82,7 +82,7 @@ func TestOneSignInServesEveryAgent(t *testing.T) {
 
 	// Signing out anywhere is for all of them. Another plan takes over, a
 	// key that is billed by use does not.
-	n := &nativeSession{cli: filepath.Join(t.TempDir(), "plan"), provider: "claude-plan"}
+	n := &nativeSession{cli: filepath.Join(tempDir(t), "plan"), provider: "claude-plan"}
 	os.WriteFile(n.cli, []byte("#!/bin/sh\nif [ $1 = disconnect ]; then echo offline > $0.out; fi\ncat $0.out 2>/dev/null || echo 0\n"), 0o700)
 	first.plans.native = map[string]*nativeSession{"claude-plan": n}
 	if err := n.check(t.Context(), "status"); err != nil {
@@ -115,7 +115,7 @@ func TestOneSignInServesEveryAgent(t *testing.T) {
 
 // Releases before this one had every agent sign in by itself.
 func TestAgentsBringTheirOwnSignIns(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := liveServer(t, dir)
 	second := newAgent(t, s, "Second", 201)
 	s.agents.shutdown()
@@ -179,14 +179,14 @@ func claudeFile(name string, ends time.Time) string {
 }
 
 func TestClaudePassesAreRenewedInOnePlace(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	ids := []string{defaultAgent, newAgent(t, s, "Second", 201)}
 	agents := []*managedRuntime{fakeAgent(t, s, ids[0]), fakeAgent(t, s, ids[1])}
 	plans := agents[0].plans
 	home := plans.claudeHome()
-	log := filepath.Join(t.TempDir(), "log")
-	cli := filepath.Join(t.TempDir(), "azaris-plan")
-	next := filepath.Join(t.TempDir(), "next")
+	log := filepath.Join(tempDir(t), "log")
+	cli := filepath.Join(tempDir(t), "azaris-plan")
+	next := filepath.Join(tempDir(t), "next")
 	os.WriteFile(next, []byte(claudeFile("new", time.Now().Add(8*time.Hour))), 0o600)
 	os.WriteFile(cli, []byte("#!/bin/sh\necho $1 >> "+log+"\nif [ $1 = disconnect ]; then rm "+home+"/.credentials.json; echo offline; exit; fi\ncp "+next+" "+home+"/.credentials.json; echo 0\n"), 0o700)
 	plans.native = map[string]*nativeSession{"claude-plan": {cli: cli, provider: "claude-plan"}}

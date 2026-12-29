@@ -48,7 +48,7 @@ func TestAReplyGoesOnWhenTheLimitResets(t *testing.T) {
 	limitGrace = 0
 	defer func() { limitGrace = time.Minute }()
 	var asked atomic.Int32
-	dir := t.TempDir()
+	dir := tempDir(t)
 	const soon, later = `The usage limit has been reached "resets_in_seconds": 1`, `The usage limit has been reached "resets_in_seconds": 2`
 	s := chatServer(t, dir, limitedBy(&asked, later))
 	m := say(t, s, sid1, "Write it")
@@ -72,7 +72,7 @@ func TestAReplyGoesOnWhenTheLimitResets(t *testing.T) {
 func TestALimitWaitIsCalledOff(t *testing.T) {
 	var asked atomic.Int32
 	const words = `The usage limit has been reached "resets_in_seconds": 600`
-	s := chatServer(t, t.TempDir(), limitedBy(&asked, words, words, "The usage limit has been reached. Try again in 3 days.", "insufficient_quota"))
+	s := chatServer(t, tempDir(t), limitedBy(&asked, words, words, "The usage limit has been reached. Try again in 3 days.", "insufficient_quota"))
 	waiting := func() bool { return openChat(t, s, "", sid1).Chat.ContinuesAt != 0 }
 	say(t, s, sid1, "one")
 	if !waiting() {
@@ -100,7 +100,7 @@ func TestALimitWaitIsCalledOff(t *testing.T) {
 // The next visit asks for a greeting again, so its chat never waits.
 func TestARefusedGreetingDoesNotWait(t *testing.T) {
 	var asked atomic.Int32
-	s := chatServer(t, t.TempDir(), limitedBy(&asked, `The usage limit has been reached "resets_in_seconds": 600`))
+	s := chatServer(t, tempDir(t), limitedBy(&asked, `The usage limit has been reached "resets_in_seconds": 600`))
 	s.chats.mu.Lock()
 	rec := &chatRecord{chatSummary: chatSummary{ID: sid1, Source: "web"}, Greeting: newUUID()}
 	err := s.chats.begin(rec, queuedMessage{ID: rec.Greeting, Text: "Say hi", At: nowMs(), turnOptions: turnOptions{Greeting: true}}, false)

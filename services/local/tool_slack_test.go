@@ -70,7 +70,7 @@ func (f *slackFake) last(method string) string {
 }
 
 func TestSlackTools(t *testing.T) {
-	s := chatServer(t, t.TempDir(), held(nil))
+	s := chatServer(t, tempDir(t), held(nil))
 	if got, _ := useTool(t, s, "slack_read", map[string]any{"channel": "general"}); got != string(noSlack) {
 		t.Fatal(got)
 	}

@@ -65,7 +65,7 @@ func answering(text string) *testAgent {
 
 func channelTestManager(t *testing.T, agent channelAgent, serve telegramTransport) *channelManager {
 	t.Helper()
-	dir := t.TempDir()
+	dir := tempDir(t)
 	if err := os.Mkdir(filepath.Join(dir, managedStateDir), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -582,7 +582,7 @@ func TestDiscordPings(t *testing.T) {
 
 // People who connected a channel before it took several people and places keep it.
 func TestOldChannelFilesStillLoad(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	os.Mkdir(filepath.Join(dir, managedStateDir), 0700)
 	for name, old := range map[string]string{
 		"buzz":           `{"channel":"buzz","owner":"` + buzzOwner + `","token":"` + strings.Repeat("b", 64) + `","appToken":"` + buzzRoom + `","address":"https://team.communities.buzz.xyz","seen":["a"]}`,

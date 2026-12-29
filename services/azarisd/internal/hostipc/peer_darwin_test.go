@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -113,6 +114,9 @@ func TestCodeVerifierChecksTheConnectingProcess(t *testing.T) {
 }
 
 func TestCodeVerifierFillsPeerFromTheKernel(t *testing.T) {
+	if runtime.GOARCH != "arm64" {
+		t.Skip("Go signs a test program only on Apple silicon, and an unsigned one is refused")
+	}
 	// This process dials itself; its own identity is what the server sees.
 	var seen Peer
 	inner := CodeVerifier{Requirement: "always", SkipFuseCheck: true, IsAdmin: func(uint32) bool { return false }}

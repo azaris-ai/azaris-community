@@ -14,7 +14,7 @@ type prefAnswer struct {
 }
 
 func TestTwoDevicesNeverOverwriteEachOther(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	open := func() *server {
 		s := liveServer(t, dir)
 		s.agents.preferences.open(filepath.Join(dir, managedStateDir, preferencesFile))
@@ -72,7 +72,7 @@ func TestReplayKeepsPreferencesInTheBrowser(t *testing.T) {
 }
 
 func TestTheRosterCountsWhatWaits(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	useTool(t, s, "post_update", map[string]any{"title": "Morning brief", "text": "**Two** things."})
 	useTool(t, s, "review_create", map[string]any{"title": "Reply to Dana", "kind": "email", "draft": "Hi"})
 	if got := s.agents.views()[0].agentSignals; got != (agentSignals{Updates: 1, Review: 1}) {
@@ -91,7 +91,7 @@ func TestTheRosterCountsWhatWaits(t *testing.T) {
 }
 
 func TestABrowserNeverMovesAChosenTimeZone(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	set := func(body map[string]any) ownerInfo {
 		return into[ownerInfo](t, request(s, "", "owner", body), 200)
 	}

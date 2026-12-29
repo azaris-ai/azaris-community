@@ -34,7 +34,7 @@ func TestCustomProviderCatalog(t *testing.T) {
 func TestCatalogHermesConfiguration(t *testing.T) {
 	t.Setenv("AZARIS_CUSTOM_BASE_URL", "https://models.example.com/v1")
 	t.Setenv("OPENAI_BASE_URL", "https://unrelated.example.org")
-	m := &managedRuntime{hermesHome: t.TempDir()}
+	m := &managedRuntime{hermesHome: tempDir(t)}
 	for _, p := range additionalProviders() {
 		model := p.Model
 		if model == "" {

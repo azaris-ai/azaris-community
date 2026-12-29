@@ -51,7 +51,7 @@ func TestInstalledCommands(t *testing.T) {
 func TestACommandUsesAnySkillAsItIsNow(t *testing.T) {
 	m := &recordingModel{}
 	s := newServer(config{Port: 3210}, m)
-	home := t.TempDir()
+	home := tempDir(t)
 	s.workspace.skills = newSkillStore(newProfileStore(home, "managed", nil))
 	writeSkill(t, home, "garden/seed-order", "Call the shop.")
 	result, err := s.runRoutine(t.Context(), "/seed-order Monday summary")
@@ -74,7 +74,7 @@ func TestACommandUsesAnySkillAsItIsNow(t *testing.T) {
 // count as the owner's words.
 func TestCommandsRunAfterAStoppedReply(t *testing.T) {
 	var prompts []string
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		prompts = append(prompts, prompt)
 		emit("ok")
 		switch len(prompts) {
@@ -85,7 +85,7 @@ func TestCommandsRunAfterAStoppedReply(t *testing.T) {
 		}
 		return evDone
 	}))
-	home := t.TempDir()
+	home := tempDir(t)
 	s.workspace.skills = newSkillStore(newProfileStore(home, "managed", nil))
 	skill := curatedSkills[0]
 	writeSkill(t, home, "operations/store-briefing", skill.Content)
@@ -141,7 +141,7 @@ func TestLocalMemoryLearnsOnlyTheOwnersWords(t *testing.T) {
 	defer upstream.Close()
 	base, _ := url.Parse(upstream.URL)
 	started := &managedSettingsFile{Provider: "ollama", Model: "llama3.2:3b"}
-	s := chatServer(t, t.TempDir(), &managedRuntime{memory: h, settings: started, live: started,
+	s := chatServer(t, tempDir(t), &managedRuntime{memory: h, settings: started, live: started,
 		backend: newHermesBackend(config{HermesBase: base, HermesKey: "fixture"}), proc: &managedProc{done: make(chan struct{})}, closed: true})
 	rec := &chatRecord{chatSummary: chatSummary{ID: sid1, Source: chatSourceWeb}, Cut: true} // stopped before
 	s.chats.store.chats[sid1] = rec

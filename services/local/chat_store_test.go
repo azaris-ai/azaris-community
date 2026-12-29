@@ -44,7 +44,7 @@ func texts(msgs []chatMessage) string {
 }
 
 func TestChatStoreSurvivesCutOffWrites(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := testStore(t, dir)
 	addChat(t, s, sid1, "Plan the picnic", "Sure")
 	addChat(t, s, sid2, "Second chat")
@@ -76,7 +76,7 @@ func TestChatStoreSurvivesCutOffWrites(t *testing.T) {
 }
 
 func TestChatStorePages(t *testing.T) {
-	s := testStore(t, t.TempDir())
+	s := testStore(t, tempDir(t))
 	var all []string
 	for i := range 130 {
 		all = append(all, fmt.Sprint("m", i))
@@ -116,7 +116,7 @@ func TestChatStorePages(t *testing.T) {
 }
 
 func TestChatStoreFinishesADelete(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := testStore(t, dir)
 	c := addChat(t, s, sid1, "Private")
 	c.Deleted = true // the app died right after marking it

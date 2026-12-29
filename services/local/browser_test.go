@@ -93,7 +93,7 @@ func browse(s *server, ctx context.Context, tool, args string) <-chan string {
 }
 
 func TestAnAgentUsesItsBrowser(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	started := withBrowsers(t, s)
 	done := browse(s, t.Context(), "browser_open", `{"url":"https://example.com"}`)
 	f := <-started
@@ -149,7 +149,7 @@ func TestAnAgentUsesItsBrowser(t *testing.T) {
 // It is signed in to the owner's accounts.
 func TestTheBrowserIsForTheOwnerInPrivate(t *testing.T) {
 	release := make(chan string)
-	s := chatServer(t, t.TempDir(), held(release))
+	s := chatServer(t, tempDir(t), held(release))
 	defer close(release)
 	for _, access := range []string{accessGuest, accessShared} {
 		speakAs(t, s, access, nil)
@@ -160,7 +160,7 @@ func TestTheBrowserIsForTheOwnerInPrivate(t *testing.T) {
 }
 
 func TestOnlySoManyBrowsersRun(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	started, hub := withBrowsers(t, s), s.agents.browsers
 	open := func(agent string) (*browserRun, *fakeBrowser) {
 		t.Helper()
@@ -172,9 +172,14 @@ func TestOnlySoManyBrowsersRun(t *testing.T) {
 			}
 			got <- b
 		}()
-		f := <-started
-		f.say(`{"ready":true}`)
-		return <-got, f
+		select {
+		case f := <-started:
+			f.say(`{"ready":true}`)
+			return <-got, f
+		case <-got:
+			t.Fatalf("no browser started for %s", agent)
+			return nil, nil
+		}
 	}
 	first, _ := open("a")
 	open("b")
@@ -187,7 +192,11 @@ func TestOnlySoManyBrowsersRun(t *testing.T) {
 	first.used = time.Now().Add(-2 * browserSpare)
 	hub.mu.Unlock()
 	open("d")
-	eventually(t, "the spare one ends", func() bool { return !hub.running("a") })
+	select {
+	case <-first.gone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the spare one didn't end")
+	}
 	if err := hub.close(t.Context(), "b"); err != nil || hub.running("b") {
 		t.Fatal("still open", err)
 	}
@@ -200,7 +209,7 @@ func TestOnlySoManyBrowsersRun(t *testing.T) {
 }
 
 func TestTheOwnerSeesTheBrowser(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r.Host = "127.0.0.1:3210"
 		owner(s).ServeHTTP(w, r)

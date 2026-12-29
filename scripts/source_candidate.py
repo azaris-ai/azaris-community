@@ -263,6 +263,7 @@ def prepare_public_source(root, repo):
         ("apps/web/src/screens/settings/index.tsx", "blob/main/THIRD_PARTY_NOTICES.md"),
         ("apps/web/src/screens/settings/index.tsx", "tree/main/integrations/honcho"),
         ("integrations/honcho/README.md", "releases"),
+        ("README.md", "releases/latest"),
     ):
         _replace_exact(root / path, old + suffix, new + suffix)
     _replace_exact(root / "README.md", "This repository is a private preview.",

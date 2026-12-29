@@ -12,8 +12,8 @@ import (
 )
 
 func TestClaudeLogin(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
-	cli := filepath.Join(t.TempDir(), "claude-fixture")
+	m := newTestManaged(t, tempDir(t), nil)
+	cli := filepath.Join(tempDir(t), "claude-fixture")
 	if err := os.WriteFile(cli, []byte(`#!/bin/sh
 [ "$2" = claude-plan ] && [ -z "$3" ] || exit 2
 case "$1" in

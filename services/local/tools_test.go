@@ -39,7 +39,7 @@ func must(t *testing.T, s *server, name string, args map[string]any) map[string]
 }
 
 func TestToolProtocol(t *testing.T) {
-	s := chatServer(t, t.TempDir(), scripted(func(context.Context, string, string, *activityStream, func(string) error) event { return evDone }))
+	s := chatServer(t, tempDir(t), scripted(func(context.Context, string, string, *activityStream, func(string) error) event { return evDone }))
 	in, write := io.Pipe()
 	read, out := io.Pipe()
 	done := make(chan struct{})
@@ -95,7 +95,7 @@ func TestInstructionsNameRealTools(t *testing.T) {
 }
 
 func TestUpdatesFromTheAgent(t *testing.T) {
-	s := chatServer(t, t.TempDir(), held(nil))
+	s := chatServer(t, tempDir(t), held(nil))
 	events, stop := s.events.subscribe()
 	defer stop()
 	must(t, s, "post_update", map[string]any{"title": "Rent", "text": "Paid."})
@@ -122,7 +122,7 @@ func TestUpdatesFromTheAgent(t *testing.T) {
 }
 
 func TestRoutinesFromTheAgent(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	if err := s.agents.owner.set(ownerInfo{TimeZone: "America/Chicago"}); err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestAReviewDecisionComesBack(t *testing.T) {
 	var mu sync.Mutex
 	var asked []string
 	sending := make(chan bool)
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		mu.Lock()
 		asked = append(asked, prompt)
 		mu.Unlock()
@@ -284,7 +284,7 @@ func TestAReviewDecisionComesBack(t *testing.T) {
 }
 
 func TestReviewAsksAboutSomeoneNew(t *testing.T) {
-	s := chatServer(t, t.TempDir(), scripted(func(context.Context, string, string, *activityStream, func(string) error) event { return evDone }))
+	s := chatServer(t, tempDir(t), scripted(func(context.Context, string, string, *activityStream, func(string) error) event { return evDone }))
 	wait := reviewUndo
 	t.Cleanup(func() { reviewUndo = wait })
 	reviewUndo = time.Hour
@@ -318,7 +318,7 @@ func TestReviewIsGivenBack(t *testing.T) {
 	wait := reviewUndo
 	t.Cleanup(func() { reviewUndo = wait })
 	reviewUndo = time.Millisecond
-	dir := t.TempDir()
+	dir := tempDir(t)
 	end := make(chan event)
 	s := chatServer(t, dir, scripted(func(ctx context.Context, _, _ string, _ *activityStream, _ func(string) error) event {
 		select {
@@ -389,7 +389,7 @@ func (v testVault) keep(_ context.Context, name, value string) (string, error) {
 
 func TestASecretNeverEntersTheChat(t *testing.T) {
 	release := make(chan string)
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := chatServer(t, dir, held(release))
 	vault := testVault{make(chan string, 1)}
 	s.vault = vault
@@ -450,7 +450,7 @@ func openChatSteps(t *testing.T, s *server, chat string) []chatStep {
 
 func TestAgentsAskEachOther(t *testing.T) {
 	release := make(chan string)
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		if strings.Contains(prompt, "slow") && !strings.Contains(prompt, "Here is my answer") {
 			select {
 			case text := <-release:
@@ -511,7 +511,7 @@ func TestAgentsAskEachOther(t *testing.T) {
 
 func TestAnAgentMakesAnotherOnlyWithAYes(t *testing.T) {
 	release := make(chan string)
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, _ string, _ *activityStream, emit func(string) error) event {
 		emit(<-release)
 		return evDone
 	}))
@@ -582,7 +582,7 @@ func TestAgentsCanNotWakeEachOtherForever(t *testing.T) {
 }
 
 func TestChatToolsReadTheOwnersChats(t *testing.T) {
-	s := chatServer(t, t.TempDir(), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		emit("The bakery opens at nine.")
 		return evDone
 	}))

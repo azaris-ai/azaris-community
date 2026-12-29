@@ -11,7 +11,7 @@ import (
 )
 
 func TestFilesOnEmail(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	m := s.backend.(*managedRuntime)
 	h := s.agents.apps
 	yes, no := true, false
@@ -80,7 +80,7 @@ func TestFilesOnEmail(t *testing.T) {
 	if text := useApp(s, mailSaveTool, `{"uid":"1"}`); !strings.Contains(text, computerOffMessage) {
 		t.Fatal(text)
 	}
-	bin := t.TempDir()
+	bin := tempDir(t)
 	saw := filepath.Join(bin, "saw")
 	os.WriteFile(filepath.Join(bin, "ssh"), []byte(`#!/bin/sh
 read -r line

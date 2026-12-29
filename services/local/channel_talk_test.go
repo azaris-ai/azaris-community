@@ -39,7 +39,7 @@ func (i *inbox) posted(text string) bool {
 }
 
 func TestTheOwnerAnswersInTheChannel(t *testing.T) {
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, prompt string, a *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, prompt string, a *activityStream, emit func(string) error) event {
 		picked := make(chan string, 1)
 		a.ask(riskyPrompt(picked))
 		select {
@@ -90,7 +90,7 @@ func riskyPrompt(picked chan string) prompt {
 
 func TestPrivateAndSharedChatsStayApart(t *testing.T) {
 	var heard sync.Map
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, session, prompt string, a *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, session, prompt string, a *activityStream, emit func(string) error) event {
 		heard.Store(session, turnAccess(ctx)+"|"+prompt+"|"+a.instructions)
 		emit("ok")
 		return evDone
@@ -158,7 +158,7 @@ func TestPrivateAndSharedChatsStayApart(t *testing.T) {
 }
 
 func TestFilesFromAChannel(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := chatServer(t, dir, scripted(func(_ context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		emit(prompt)
 		return evDone
@@ -186,7 +186,7 @@ func TestFilesFromAChannel(t *testing.T) {
 
 func TestDeliverToChannel(t *testing.T) {
 	var last string
-	s := chatServer(t, t.TempDir(), scripted(func(ctx context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
+	s := chatServer(t, tempDir(t), scripted(func(ctx context.Context, _, prompt string, _ *activityStream, emit func(string) error) event {
 		note, _ := ctx.Value(turnNoteKey{}).(string)
 		last = note + "|" + prompt
 		emit("ok")
@@ -229,7 +229,7 @@ func TestDeliverToChannel(t *testing.T) {
 func TestCustomersReachTheOwner(t *testing.T) {
 	var s *server
 	var chat string
-	s = chatServer(t, t.TempDir(), scripted(func(_ context.Context, session, _ string, _ *activityStream, emit func(string) error) event {
+	s = chatServer(t, tempDir(t), scripted(func(_ context.Context, session, _ string, _ *activityStream, emit func(string) error) event {
 		chat = session
 		tool := customerTools["message_owner"]
 		out, err := tool.run(t.Context(), s, []byte(`{"text":"Wants a refund","chat_id":"`+session+`"}`))

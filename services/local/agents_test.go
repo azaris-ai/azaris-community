@@ -73,7 +73,7 @@ func TestRosterValidation(t *testing.T) {
 }
 
 func TestKnowsWhenMemoryIsShort(t *testing.T) {
-	file := filepath.Join(t.TempDir(), "meminfo")
+	file := filepath.Join(tempDir(t), "meminfo")
 	for text, want := range map[string]bool{
 		"": false,
 		"MemTotal:  8000000 kB\nMemFree:  1000 kB\nMemAvailable:  4000000 kB\n": false,
@@ -138,7 +138,7 @@ func TestAgentsWorkAtTheSameTime(t *testing.T) {
 }
 
 func TestRestoreManagedRoster(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	launch := func() *server {
 		ctx, cancel := context.WithCancel(t.Context())
 		s := newServer(config{Port: 3210}, replayBackend{})
@@ -174,8 +174,8 @@ func TestRestoreManagedRoster(t *testing.T) {
 // Each agent starts with its own name and job. The second one's start must
 // not write them into the first one's instructions.
 func TestRestoredAgentsKeepTheirIdentity(t *testing.T) {
-	t.Setenv("PATH", t.TempDir()) // the start goes as far as launching Hermes
-	dir := t.TempDir()
+	t.Setenv("PATH", tempDir(t)) // the start goes as far as launching Hermes
+	dir := tempDir(t)
 	s := liveServer(t, dir)
 	paper := newAgent(t, s, "Paper", 201)
 	raw, _ := json.Marshal(managedSettingsFile{Provider: "openai", Model: "gpt-6-astra", APIKey: "demo-model-1111", GatewayKey: strings.Repeat("a", 64)})
@@ -201,7 +201,7 @@ func TestRestoredAgentsKeepTheirIdentity(t *testing.T) {
 }
 
 func TestRejectInvalidRosterPath(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	if err := os.Mkdir(filepath.Join(dir, "azaris"), 0700); err != nil {
 		t.Fatal(err)
 	}

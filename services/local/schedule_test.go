@@ -142,7 +142,7 @@ func TestScheduleModesAndConstructor(t *testing.T) {
 
 func TestScheduleValidation(t *testing.T) {
 	clk := &fakeClock{t: schedT0}
-	s := newTestScheduler(t, t.TempDir(), "managed", &runRecorder{}, clk)
+	s := newTestScheduler(t, tempDir(t), "managed", &runRecorder{}, clk)
 	cases := []struct {
 		body any
 		code int
@@ -215,7 +215,7 @@ func TestNextScheduleSlot(t *testing.T) {
 func TestScheduleFiresOnceAndRecurringWithoutCatchUp(t *testing.T) {
 	clk := &fakeClock{t: schedT0}
 	rec := &runRecorder{}
-	s := newTestScheduler(t, t.TempDir(), "managed", rec, clk)
+	s := newTestScheduler(t, tempDir(t), "managed", rec, clk)
 	schedPost(t, s, schedCreate("once", "once", "2026-12-16T08:00:10Z"))
 	schedPost(t, s, schedCreate("daily", "daily", "2026-12-16T08:00:20Z"))
 
@@ -274,7 +274,7 @@ func TestSchedulePauseResumeExpired(t *testing.T) {
 func TestScheduleRunNowSideBySideAndDelete(t *testing.T) {
 	clk := &fakeClock{t: schedT0}
 	rec := &runRecorder{block: make(chan struct{})}
-	s := newTestScheduler(t, t.TempDir(), "managed", rec, clk)
+	s := newTestScheduler(t, tempDir(t), "managed", rec, clk)
 	_, r, _ := schedPost(t, s, schedCreate("a", "daily", "2026-12-16T12:00:00Z"))
 	schedPost(t, s, schedCreate("b", "daily", "2026-12-16T12:00:00Z"))
 	a := r.Tasks[0].ID
@@ -333,7 +333,7 @@ func TestScheduleFailedRunAndHistoryBound(t *testing.T) {
 }
 
 func TestSchedulePersistsAndRecoversInterruptedRun(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	clk := &fakeClock{t: schedT0}
 	rec := &runRecorder{block: make(chan struct{})}
 	s, err := newSchedulerClock(context.Background(), dir, "managed", rec.run, clk.now)
@@ -385,7 +385,7 @@ func TestSchedulePersistsAndRecoversInterruptedRun(t *testing.T) {
 }
 
 func TestScheduleCorruptFile(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	os.MkdirAll(filepath.Join(dir, "azaris"), 0o700)
 	for _, input := range []string{
 		`{"version":1,"tasks":[{"id":"x","frequency":"hourly"}]}`,

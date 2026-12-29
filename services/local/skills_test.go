@@ -86,12 +86,12 @@ func canAdd(resp skillsResponse, dir, origin string) bool {
 }
 
 func TestSkillsAreWhatTheAgentHas(t *testing.T) {
-	image := filepath.Join(t.TempDir(), "skills")
+	image := filepath.Join(tempDir(t), "skills")
 	hermesSkills = image
 	defer func() { hermesSkills = "/opt/hermes/skills" }()
 	writeSkill(t, filepath.Dir(image), "research/arxiv", "---\nname: arxiv\ndescription: Papers.\n---\nImage copy")
 	writeSkill(t, filepath.Dir(image), "apple/findmy", "---\nname: findmy\nplatforms: [macos]\n---\n")
-	home := t.TempDir()
+	home := tempDir(t)
 	files := newProfileStore(home, "managed", nil)
 	saved := 0
 	files.saved = func() { saved++ }
@@ -160,7 +160,7 @@ func TestSkillsAreWhatTheAgentHas(t *testing.T) {
 
 // Skills an earlier version installed stay, and nothing is added to them.
 func TestOldAgentsKeepTheirSkills(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	home := filepath.Join(dir, managedHermesDir)
 	old := curatedSkillByID["decision-brief"]
 	writeSkill(t, home, "productivity/decision-brief", old.Content)
@@ -172,7 +172,7 @@ func TestOldAgentsKeepTheirSkills(t *testing.T) {
 }
 
 func TestSkillsSharedWithEveryAgent(t *testing.T) {
-	dir := t.TempDir()
+	dir := tempDir(t)
 	s := liveWorkspace(t, dir)
 	fern, moss := newAgent(t, s, "Fern", 201), newAgent(t, s, "Moss", 201)
 	home := func(agent string) string {

@@ -161,7 +161,7 @@ func (f *fakeOpenAI) allow(t *testing.T, link, client string) string {
 
 func newTestChatGPT(t *testing.T) (*chatgptLogin, *fakeOpenAI) {
 	f := newFakeOpenAI(t)
-	c := newChatGPTLogin(t.Context(), filepath.Join(t.TempDir(), chatgptSaved))
+	c := newChatGPTLogin(t.Context(), filepath.Join(tempDir(t), chatgptSaved))
 	f.serves(c)
 	return c, f
 }
@@ -383,7 +383,7 @@ func TestChatGPTSignOutWithoutOpenAI(t *testing.T) {
 }
 
 func TestChatGPTReturnPage(t *testing.T) {
-	s := liveServer(t, t.TempDir())
+	s := liveServer(t, tempDir(t))
 	plans := s.backend.(*managedRuntime).plans
 	f := newFakeOpenAI(t)
 	f.serves(plans.chatgpt)
@@ -419,7 +419,7 @@ func relayDo(t *testing.T, m *managedRuntime, key, method, path, body string) (i
 }
 
 func TestRelayServesOnlyAgentsOnThePlan(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	f := signedIn(t, m.plans)
 	m.settings = &managedSettingsFile{Provider: "openai", GatewayKey: "test-only-gateway-key"}
 	key := relayKey("test-only-gateway-key")
@@ -482,7 +482,7 @@ func TestRelayServesOnlyAgentsOnThePlan(t *testing.T) {
 }
 
 func TestRelayWordsRefusals(t *testing.T) {
-	m := newTestManaged(t, t.TempDir(), nil)
+	m := newTestManaged(t, tempDir(t), nil)
 	f := signedIn(t, m.plans)
 	m.settings = &managedSettingsFile{Provider: chatgptID, GatewayKey: "test-only-gateway-key"}
 	ask := func(status int, answer string) (int, string) {
