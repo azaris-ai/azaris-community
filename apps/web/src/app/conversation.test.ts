@@ -12,7 +12,7 @@ let server: ReturnType<typeof start>
 let close = () => {}
 
 async function begin(options: Parameters<typeof start>[0] = {}) {
-  server = start({ pace: 2, ...options })
+  server = start({ pace: 12, ...options }) // slower than until looks, so no word is missed
   await startStore()
 }
 function open(chat = id, fresh = false) {
