@@ -301,6 +301,46 @@ describe("the everyday-Chrome endpoint", () => {
     expect(await list()).toEqual(["T4", "T2", "T3", "T1"]);
   });
 
+  // agentTabs.ts, wired in: only an agent's own opens count, and the owner's clicks in the live view keep a tab.
+  it("limits an agent's tabs, not the owner's, and closes only the agent's", async () => {
+    const b = fakeBackend();
+    let made: { targetId: string; tabId: number; url: string; title: string }[] = [{ targetId: "T1", tabId: 1, url: "https://owner.example/", title: "" }];
+    let next = 2;
+    const plain = b.rawRequest.bind(b);
+    b.rawRequest = async (op, args = {}) => {
+      if (op === "targets") return { targets: made };
+      if (op === "close") made = made.filter((t) => t.tabId !== args.tabId);
+      if (op !== "create") return plain(op, args);
+      const t = { targetId: `T${next}`, tabId: next++, url: String(args.url), title: "" };
+      made.push(t);
+      return t;
+    };
+    const s = await started(b);
+    const key = "a".repeat(32);
+    const agent = await cdpClient(s.endpoint(key) + FOR_AGENT);
+    const view = await cdpClient(s.endpoint(key));
+    cleanups.push(() => (agent.ws.close(), view.ws.close()));
+    const open = async (c: typeof agent) => (await c.call("Target.createTarget", { url: "https://a.example/" })).targetId as string;
+    const mine: string[] = [];
+    for (let i = 0; i < 8; i++) mine.push(await open(agent));
+    await expect(open(agent)).rejects.toThrow(/already have 8 tabs open/);
+    const owners = await open(view);
+    await agent.call("Target.closeTarget", { targetId: mine[0] });
+    const last = await open(agent);
+    // The owner takes one over; a later sweep, everything idle, leaves it.
+    const { sessionId } = await view.call("Target.attachToTarget", { targetId: mine[1], flatten: true });
+    await view.call("Input.dispatchMouseEvent", { type: "mousePressed", x: 1, y: 1 }, sessionId);
+    await view.call("Target.detachFromTarget", { sessionId });
+    const real = Date.now;
+    Date.now = () => real() + 31 * 60_000;
+    try {
+      await s.agentTabs.sweep();
+    } finally {
+      Date.now = real;
+    }
+    expect(made.map((t) => t.targetId)).toEqual(["T1", mine[1], owners, last]);
+  });
+
   it("reloads a tab through the extension for the live view, a hung page too", async () => {
     const b = fakeBackend();
     const s = await started(b);

@@ -449,11 +449,17 @@ describe.skipIf(!browser)("no passkeys while a view shows the tab (headless Chro
       await agent.send("Page.navigate", { url: site + name }, page);
       await at(name);
     };
+    // Chrome empties the cache when the machine is short of memory, as a busy build machine is.
+    await agent.send("Memory.setPressureNotificationsSuppressed", { suppressed: true });
+    // Why Chrome loaded a page again instead, for the failure to say.
+    let why = "";
+    await agent.send("Page.enable", {}, page);
+    agent.on("Page.backForwardCacheNotUsed", (e) => (why = JSON.stringify((e as { notRestoredExplanations: unknown }).notRestoredExplanations)), page);
     // Back, and the page came out of the cache (its script state is still there).
     const back = async (name: string) => {
       await run("history.back()");
       await at(name);
-      expect(await run("window.cached")).toBe(1);
+      expect(await run("window.cached"), `not from the cache: ${why}`).toBe(1);
     };
     await at("Before");
 

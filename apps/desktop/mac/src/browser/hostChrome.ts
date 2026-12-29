@@ -123,7 +123,7 @@ export function createHostChrome(opts: HostChromeOptions): HostChrome {
     const e = opts.everyday;
     if (!e?.enabled() || !e.backend.connected()) return null;
     if (!yours) {
-      yours = new ExtensionCdpServer(e.backend, opts.log);
+      yours = new ExtensionCdpServer(e.backend, opts.log, path.join(opts.userDataDir, "agent-tabs.json"));
       await yours.start();
     }
     return yours.endpoint(key);

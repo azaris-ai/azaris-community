@@ -117,6 +117,8 @@ Agents get this only while they work for you in private. A message from anyone e
 
 For websites that need your sign-in, agents use Chrome on your Mac. For the rest they have [a browser of their own](workspace.md#your-agents-browser). They work in your own Chrome only after you add the Azaris extension: choose **Add to Chrome** under **Websites**. They can use only the tabs in the **Azaris** group. If you also let Cloud agents use your Chrome, both work in that one group and can see its tabs. Agents can’t open Azaris itself in either Chrome.
 
+In your own Chrome, Azaris closes a tab an agent opened once it has gone unused for 30 minutes, but keeps the one each agent used last. An agent can have 8 tabs open there, and all agents together 20. Your own tabs stay open, and so does any agent’s tab you click or type in from the live view.
+
 What an agent reads goes to the AI provider you chose for it. The switches here are separate from those for your Cloud agents: turning one on never turns on the other. Read [what this means for your Mac](../SECURITY.md#mac-access) first.
 
 ## Let Cloud agents use this Mac

@@ -23,6 +23,9 @@
 // the owner, an agent could answer its own approvals. FENCE stops only what
 // starts after it's on, so an agent gets a tab once nothing older is still
 // loading in it (settle).
+//
+// Tabs agents leave open are closed, and how many they may have is limited
+// (agentTabs.ts).
 
 import { randomBytes } from "node:crypto";
 import http from "node:http";
@@ -30,6 +33,7 @@ import type { AddressInfo } from "node:net";
 import WebSocket, { WebSocketServer } from "ws";
 import { AZARIS_PAGE_MESSAGE, azarisUrlPatterns, isAzarisUrl } from "../shared/browser";
 import { sameKey } from "../hosting/macShell";
+import { AgentTabs, isUse, ownerActs } from "./agentTabs";
 import { fromProgram } from "./cdpGuard";
 import type { RawEvent } from "./nativeHost";
 
@@ -123,15 +127,36 @@ export class ExtensionCdpServer {
   /** Fenced tabs with nothing left loading from before. */
   private readonly settled = new Set<number>();
 
+  /** The tabs agents opened. */
+  readonly agentTabs: AgentTabs;
+  private looking: NodeJS.Timeout | null = null;
+
   constructor(
     readonly backend: RawBackend,
-    private readonly log: (msg: string) => void,
-  ) {}
+    log: (msg: string) => void,
+    /** Where the list of agents' tabs is kept (tests: nowhere). */
+    tabsFile?: string,
+  ) {
+    this.agentTabs = new AgentTabs({
+      list: () => this.targets(),
+      close: (tabId) => this.backend.rawRequest("close", { tabId }),
+      viewed: (tabId) => [...(this.holders.get(tabId) ?? [])].some((c) => !c.agent),
+      log,
+      file: tabsFile,
+    });
+  }
 
   async start(): Promise<void> {
     if (this.server) return;
     this.off = this.backend.onRaw((e) => {
       if (this.fenced(e)) return;
+      if (e.type === "raw_gone") this.agentTabs.gone();
+      // A popup is known by its opener having just been used: look now.
+      if (e.type === "raw_tabs")
+        this.looking ??= setTimeout(() => {
+          this.looking = null;
+          void this.targets().catch(() => {});
+        }, 500);
       for (const c of [...this.clients]) c.onRaw(e);
     });
     const server = http.createServer((req, res) => void this.http(req, res));
@@ -152,6 +177,7 @@ export class ExtensionCdpServer {
     });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     this.server = server;
+    this.agentTabs.start();
   }
 
   /** The browser-level socket, for the live view and the agents' relay: one agent's view of it with a key. */
@@ -170,6 +196,9 @@ export class ExtensionCdpServer {
 
   async stop(): Promise<void> {
     this.off?.();
+    if (this.looking) clearTimeout(this.looking);
+    this.looking = null;
+    await this.agentTabs.stop();
     for (const c of this.clients) c.ws.close();
     await new Promise<void>((r) => (this.server ? this.server.close(() => r()) : r()));
     this.server = null;
@@ -185,6 +214,7 @@ export class ExtensionCdpServer {
     // A tab that turned up since the last look was just opened (a popup, the owner's).
     for (const t of all) if (!this.used.has(t.tabId)) this.used.set(t.tabId, this.listed ? ++this.useSeq : 0);
     this.listed = true;
+    this.agentTabs.seen(all);
     for (const t of all) {
       const parent = t.openerTabId === undefined ? undefined : this.owners.get(t.openerTabId);
       if (parent && !this.owners.has(t.tabId)) this.owners.set(t.tabId, parent);
@@ -253,7 +283,9 @@ export class ExtensionCdpServer {
 
   async letGo(c: Client, tabId: number): Promise<void> {
     const set = this.holders.get(tabId);
-    if (!set?.delete(c) || set.size > 0) return;
+    if (!set?.delete(c)) return;
+    if (!c.agent) this.agentTabs.use(tabId); // the owner was just looking at it
+    if (set.size > 0) return;
     this.holders.delete(tabId);
     this.unfence(tabId);
     await this.backend.rawRequest("detach", { tabId }).catch(() => {});
@@ -408,6 +440,7 @@ class Client {
   private async onSession(sessionId: string, method: string, params?: Record<string, unknown>): Promise<unknown> {
     const s = this.sessions.get(sessionId);
     if (!s) throw new CdpError(`No session with given id: ${sessionId}`);
+    if (this.agent ? isUse(method) : ownerActs(method, params ?? {})) this.srv.agentTabs[this.agent ? "use" : "keep"](s.tabId);
     return this.srv.command(s.tabId, s.child, method, params ?? {});
   }
 
@@ -464,7 +497,8 @@ class Client {
         const url = typeof p.url === "string" && p.url ? p.url : "about:blank";
         // An agent's opens blank and is fenced before it goes anywhere, so there's nothing to wait out.
         const first = this.agent ? "about:blank" : url;
-        const t = (await this.srv.backend.rawRequest("create", { url: first })) as RawTarget;
+        const create = () => this.srv.backend.rawRequest("create", { url: first }) as Promise<RawTarget>;
+        const t = await (this.agent ? this.srv.agentTabs.open(this.key ?? "", create) : create());
         this.srv.own(t.tabId, this.key);
         if (url !== first) {
           await this.srv.hold(this, t.tabId);
@@ -493,6 +527,7 @@ class Client {
         const { tabId } = await this.target(p.targetId);
         await this.srv.backend.rawRequest("activate", { tabId });
         this.srv.use(tabId);
+        if (this.agent) this.srv.agentTabs.use(tabId);
         return {};
       }
       default:
