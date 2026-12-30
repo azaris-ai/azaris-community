@@ -36,7 +36,9 @@ You need Docker with at least 4 GB of memory and several GB of free disk space.
 
 **On a Mac with Apple silicon,** [download Azaris](https://github.com/azaris-ai/azaris-community/releases/latest), open the file and drag Azaris to **Applications**. It replaces an Azaris app you already have, and still opens Azaris Cloud.
 
-**On any other computer,** build the app yourself with one command.
+**On an Intel Mac or Linux (x86_64),** the [same page](https://github.com/azaris-ai/azaris-community/releases/latest) has an installer. Both are new and not widely tested yet, so [tell us](https://github.com/azaris-ai/azaris-community/issues) if something doesn’t work. On Linux, allow the AppImage to run in its file permissions, then open it.
+
+**On Windows or any other computer,** build the app yourself with one command.
 
 **To build it you also need** Git, Make, [Node.js](https://nodejs.org) 22.13 or later, [Go](https://go.dev/dl/) 1.25 or later and Python 3.10 or later.
 
