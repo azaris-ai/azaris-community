@@ -416,27 +416,26 @@ it('says why an agent with no AI model does not start', async () => {
   expect(page.querySelector('.fr-bar')!.textContent).toContain('Idle')
 })
 
-const switcher = () => page.querySelector('[role=group][aria-label="Where you are working"]')
 const workspaces = () => page.querySelector('[aria-label^="Switch workspace"]')
 
-it.each(['wide', 'rail', 'phone'] as const)('has the switch to Cloud at the foot of the sidebar in the desktop app (%s)', async width => {
+it.each(['wide', 'rail', 'phone'] as const)('has Cloud in the account menu in the desktop app, and no switch in the sidebar (%s)', async width => {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Electron/44')
   const popup = vi.spyOn(window, 'open').mockReturnValue(null)
   await show('/', { mode: 'managed' }, width === 'phone' ? 'phone' : 'wide')
   if (width === 'rail') await act(async () => setSidebarLayout('rail'))
-  const places = [...(await until(switcher)).querySelectorAll('button')]
+  await click('Account')
+  expect(menu()).toEqual(['Settings', 'Usage', 'Azaris Cloud', 'Send feedback'])
   expect(workspaces()).toBeNull()
-  expect(places.map(b => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')]))
-    .toEqual([['Local: This computer', 'true'], ['Cloud: Azaris Cloud', 'false']])
-  await click(places[0])
-  expect(popup).not.toHaveBeenCalled()
-  await click(places[1])
+  expect(page.querySelector('[role=group][aria-label="Where you are working"]')).toBeNull()
+  await click('Azaris Cloud')
   expect(popup).toHaveBeenCalledExactlyOnceWith('/__azaris/cloud/app', '_blank', 'noopener,noreferrer')
+  expect(menu()).toEqual([])
   vi.restoreAllMocks()
 })
 
-it('keeps the menu of workspaces in a browser', async () => {
+it('keeps the menu of workspaces in a browser, and Cloud out of the account menu', async () => {
   await show('/app/chat/default', { mode: 'managed' })
-  expect(switcher()).toBeNull()
   expect(workspaces()).not.toBeNull()
+  await click('Account')
+  expect(menu()).toEqual(['Settings', 'Usage', 'Send feedback'])
 })

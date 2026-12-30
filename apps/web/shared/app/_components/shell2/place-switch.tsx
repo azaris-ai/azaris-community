@@ -3,8 +3,9 @@ import { Cloud, Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // The desktop app has two places in one window: the workspace on this computer
-// and Azaris Cloud. This is the switch between them, the same at the foot of
-// both sidebars. In a browser there is nothing to switch, so it isn't drawn.
+// and Azaris Cloud. This is the switch between them, at the foot of Cloud's
+// sidebar. Community has Cloud in its account menu instead. In a browser there
+// is nothing to switch, so it isn't drawn.
 
 export type Place = "computer" | "cloud";
 
