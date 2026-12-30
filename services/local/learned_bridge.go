@@ -82,7 +82,7 @@ func (l *learnedMemory) serveBridge(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), bridgeTime)
 	defer cancel()
-	reply, end := reader.learn(ctx, prompt)
+	reply, end := reader.quickWords(ctx, "low", learnerInstructions, prompt)
 	if end.Type != "done" {
 		if ctx.Err() == nil {
 			log.Printf("learned: the model did not answer (%s)", end.Type)
@@ -107,20 +107,20 @@ func (l *learnedMemory) serveBridge(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// learn asks the quick model, and the agent's own when that isn't there.
-func (s *server) learn(ctx context.Context, prompt string) (string, event) {
+// quickWords asks the quick model, and the agent's own when that isn't there.
+func (s *server) quickWords(ctx context.Context, effort, instructions, prompt string) (string, event) {
 	quick, own := turnChoice{}, turnChoice{}
 	if m, ok := s.backend.(*managedRuntime); ok {
 		own = m.spokenChoice(turnChoice{}, usualVoice)
 		m.mu.Lock()
 		if quick = own; m.live != nil && learningModels[m.live.Provider] != "" {
-			quick = turnChoice{Provider: m.live.Provider, Model: learningModels[m.live.Provider], Effort: "low"}
+			quick = turnChoice{Provider: m.live.Provider, Model: learningModels[m.live.Provider], Effort: effort}
 		}
 		m.mu.Unlock()
 	}
-	reply, end := s.askWords(ctx, learnSession, quick, learnerInstructions, prompt)
+	reply, end := s.askWords(ctx, learnSession, quick, instructions, prompt)
 	if quick != own && asOwn(end) && ctx.Err() == nil {
-		reply, end = s.askWords(ctx, learnSession, own, learnerInstructions, prompt)
+		reply, end = s.askWords(ctx, learnSession, own, instructions, prompt)
 	}
 	return reply, end
 }

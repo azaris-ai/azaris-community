@@ -7,13 +7,14 @@ Your agents learn from your chats and remember what lasts: preferences, constrai
 - **What is read.** Your private chats with your agents, in the app and on channels where you write to an agent alone. About ten minutes after you talk, the finished turns are read together. Routines, slash commands, group chats, other people's messages and interrupted replies are never read.
 - **Who reads it.** The provider of the agent you talked to, with your plan or key. On ChatGPT and OpenAI that is GPT-6 Luna, on Claude Haiku 5.5, and elsewhere the agent's own model. It counts toward your plan like a short message.
 - **Who knows it.** What is about you is shared with all your agents. What you tell one agent about itself, such as “call me Captain”, stays with that agent. **Memories** says which is which.
+- **Clean-up.** About once a night, after an hour without a message from you, one of your agents looks through the list for repeats, facts a later one replaced and dates that have passed. It can only remove lines, not write or change them. It takes one answer from that agent’s provider, roughly 15,000 tokens on a long list, and only when at least ten new things were learned. What a single agent was told about itself is looked through by that agent.
 - **How it is used.** An agent knows up to 30 lines all the time. Of more, it gets the ones that fit your message. It can also search, save and forget on its own. Search works across languages.
 
 The notebook on the same page is separate: short notes an agent writes itself.
 
 ## Your controls
 
-- **Learn from my chats** is on at first. Off, nothing new is learned and agents don't use what is there. Nothing is deleted.
+- **Learn from my chats** is on at first. Off, nothing new is learned and agents don't use what is there. Nothing is deleted, and the clean-up stops too.
 - **Forget this memory** removes one line for every agent.
 - **Forget everything** removes all of it. Notes and chats stay.
 - Deleting a chat removes the copy the memory service had. What was learned from it stays until you forget it.
@@ -27,7 +28,7 @@ They take about 600 MB of memory, and 1.3 GB while something is searched. They n
 
 Everything is in the `azaris-community-live_azaris-live-memory` volume, not encrypted. See [backups](hermes.md#back-up-upgrade-and-go-back) and the [trust model](../SECURITY.md#long-term-memory).
 
-Honcho's own summaries and its nightly clean-up are off. Old lines that no longer hold can stay until you or an agent forget them. Of two lines that disagree, agents go by the later one.
+Honcho's own summaries and its nightly clean-up are off. Its clean-up takes dozens of answers a night, so Azaris has a smaller one, described above. Until that has run, two lines can disagree. Agents go by the later one.
 
 ## Source
 
