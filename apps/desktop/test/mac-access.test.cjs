@@ -584,7 +584,7 @@ test('a local workspace never reaches Cloud’s Mac access, and Cloud never reac
   assert.deepEqual(cloud.webContents.sent.map(([channel]) => channel),['web-mac:changed',channels.updateChanged])
   // The other way round.
   const local = [...h.handlers.keys()].filter(name => name.startsWith('workspace:'))
-  assert.equal(local.length,6)
+  assert.equal(local.length,8)
   for (const name of local) assert.throws(() => h.handlers.get(name)(h.from()),/Invalid/)
 })
 

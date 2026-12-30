@@ -8,6 +8,7 @@ import { useStore } from '../app/store'
 import { Menu, MenuItem } from '../ui'
 import { WorkspaceSwitcher, workspaceId } from '../WorkspaceSwitcher'
 import { cloudDesktopPath, isElectronDesktop } from '../screens/settings/CloudAccess'
+import { NightlyPill } from './NightlyPill'
 import { UpdatePill } from './UpdatePill'
 
 const Feedback = lazy(() => import('./Feedback'))
@@ -36,6 +37,7 @@ export function Footer({ compact }: { compact?: boolean }) {
       aria-haspopup="dialog" aria-expanded={shown} onClick={() => openOverlay({ kind: 'plugins' })}>
       <span><Blocks size={18}/></span>{!compact && 'Integrations'}
     </button>
+    <NightlyPill compact={compact}/>
     <UpdatePill compact={compact}/>
     <AccountButton compact={compact} side="top"/>
   </footer>

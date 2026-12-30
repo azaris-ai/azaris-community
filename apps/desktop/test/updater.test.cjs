@@ -436,7 +436,7 @@ function mainHarness({official = true, platform = 'darwin', unloadAnswer = 0, an
     show() {}
     close() {}
   }
-  const autoUpdater = fakeAutoUpdater()
+  const autoUpdater = fakeAutoUpdater(), icons = [], about = []
   const dialog = fakeDialog(answers)
   class Window extends View {
     constructor(options) {
@@ -450,6 +450,7 @@ function mainHarness({official = true, platform = 'darwin', unloadAnswer = 0, an
   }
   const app = Object.assign(new EventEmitter(),{
     isPackaged:official, getVersion:() => '1.2.3', isInApplicationsFolder:() => true, name:'Azaris Community',
+    dock:{setIcon:path => icons.push(path)}, setAboutPanelOptions:options => about.push(options),
     getPath:() => '/nonexistent-user-data', quit:() => {}, requestSingleInstanceLock:() => true, whenReady:() => ({then:fn => fn()}),
   })
   const electron = {
@@ -488,7 +489,7 @@ function mainHarness({official = true, platform = 'darwin', unloadAnswer = 0, an
   const ask = (name,mode) => handlers.get('community:'+name)({sender:picker.webContents, senderFrame:picker.webContents.mainFrame},mode)
   const open = mode => ask('open',mode)
   const appMenu = () => menus.at(-1)[0].submenu
-  return {natives, ask, windows, menus, handlers, appMenu, open, timers, autoUpdater, dialog, syncDialogs, notes, loads:() => loads}
+  return {icons, about, natives, ask, windows, menus, handlers, appMenu, open, timers, autoUpdater, dialog, syncDialogs, notes, loads:() => loads}
 }
 
 test('main: the Mac app menu carries the update items and nothing loads at launch', async () => {
@@ -511,6 +512,41 @@ test('main: the Mac app menu carries the update items and nothing loads at launc
   await tick()
   h.autoUpdater.emit('update-downloaded',{version:'2.0.0'})
   assert.ok(h.appMenu().some(i => i.label === 'Restart to Update to 2.0.0…'))
+})
+
+test('nightly is asked about once at a time, and only an official build has a channel', async () => {
+  const s = setup({responses:[1,0]})
+  assert.deepEqual(s.updater.channel(),{version:'1.2.3', nightly:false})
+  await Promise.all([s.updater.chooseNightly(true),s.updater.chooseNightly(true)])
+  assert.equal(s.dialog.shown.length,1)
+  assert.equal(s.updater.channel().nightly,false,'canceled')
+  await s.updater.chooseNightly(true)
+  assert.deepEqual(s.updater.channel(),{version:'1.2.3', nightly:true})
+  assert.equal(setup({app:{isPackaged:false}}).updater.channel(),null)
+})
+
+test('main: nightly updates show in the title, the menu, the Dock and Settings, and go away again', async () => {
+  const h = mainHarness({answers:[1,0,0]})
+  await h.open('local')
+  const local = h.windows[1]
+  const call = (name,...args) => h.handlers.get('workspace:'+name)({sender:local.webContents, senderFrame:local.webContents.mainFrame},...args)
+  const plain = value => JSON.parse(JSON.stringify(value))
+  const about = () => h.appMenu()[0].label
+  const title = h.natives[0].title
+  assert.deepEqual(plain(call('channel')),{version:'1.2.3', nightly:false})
+  assert.deepEqual(h.icons,[],'the regular icon is the bundle’s own')
+  assert.equal((await call('nightly',true)).nightly,false,'the owner said no')
+  assert.deepEqual([h.natives[0].title,about(),h.icons.length],[title,'About Azaris',0])
+  assert.equal((await call('nightly',true)).nightly,true)
+  assert.deepEqual([h.natives[0].title,about()],[title+' (Nightly)','About Azaris Nightly'])
+  assert.match(h.icons.at(-1),/dock-nightly\.png$/)
+  assert.equal(h.about.at(-1).applicationName,'Azaris Nightly')
+  assert.deepEqual(plain(local.webContents.sent.filter(([name]) => name === 'workspace:channel-changed')),
+    [['workspace:channel-changed',{version:'1.2.3', nightly:true}]])
+  // Anything but true from the page means off.
+  assert.equal((await call('nightly','yes')).nightly,false)
+  assert.deepEqual([h.natives[0].title,about()],[title,'About Azaris'])
+  assert.match(h.icons.at(-1),/dock\.png$/)
 })
 
 test('main: development builds keep only an explaining manual item and never schedule', async () => {
@@ -568,7 +604,7 @@ test('main: a page learns only how far the update is, and can restart into it', 
   await tick()
   h.autoUpdater.emit('update-downloaded',{version:'2.0.0'})
   const [picker, local] = h.windows
-  assert.deepEqual([...h.handlers.keys()].sort(),['community:cancel','community:check','community:open','web-place:computer','workspace:badge','workspace:browser','workspace:install','workspace:mac','workspace:notify','workspace:update'])
+  assert.deepEqual([...h.handlers.keys()].sort(),['community:cancel','community:check','community:open','web-place:computer','workspace:badge','workspace:browser','workspace:channel','workspace:install','workspace:mac','workspace:nightly','workspace:notify','workspace:update'])
   const call = (name,win) => h.handlers.get('workspace:'+name)({sender:win.webContents, senderFrame:win.webContents.mainFrame})
   assert.deepEqual({...call('update',local)},{kind:'ready', version:'2.0.0'})
   assert.throws(() => call('install',picker),/Invalid/)

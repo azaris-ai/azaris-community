@@ -6,6 +6,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Resvg } from '@resvg/resvg-js'
+import { dockIcon, nightlyLogo } from './icons.mjs'
 import { runtimeFiles } from './runtime-files.cjs'
 import { sourceLabel } from './runtime.cjs'
 
@@ -48,10 +49,12 @@ if (process.platform === 'darwin') {
   for (const size of [16,32,128,256,512]) {
     for (const scale of [1,2]) {
       const file = 'icon_'+size+'x'+size+(scale === 2 ? '@2x' : '')+'.png'
-      const svg = logo.replace('viewBox="0 0 32 32"', 'viewBox="-3 -3 38 38"')
-      writeFileSync(join(icons,file), new Resvg(svg,{fitTo:{mode:'width',value:size*scale}}).render().asPng())
+      writeFileSync(join(icons,file), dockIcon(logo,size*scale))
     }
   }
+  // What the running app puts in the Dock (labelApp in main.cjs).
+  writeFileSync(join(out,'dock.png'), dockIcon(logo,1024))
+  writeFileSync(join(out,'dock-nightly.png'), dockIcon(nightlyLogo(logo),1024))
   execFileSync('iconutil',['-c','icns',icons,'-o',join(out,'..','icon.icns')])
 }
 const app = join(root, 'apps/desktop/dist')

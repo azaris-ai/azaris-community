@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+import type { Desktop, UpdateChannel } from '../../app/desktop'
 import { openAgent } from '../../app/openChat'
 import { closeOverlay } from '../../app/overlays'
 import { navigate } from '../../app/router'
@@ -379,4 +380,30 @@ it('tells an owner who set up earlier about the count once, and keeps its switch
   await until(() => posts('/api/count').length === 2)
   expect(posts('/api/count').at(-1)).toEqual({ on: false, shown: true })
   await until(() => find('Count this workspace')?.getAttribute('aria-checked') === 'false')
+})
+
+it('switches between regular and nightly updates in the app, and has no such section in a browser', async () => {
+  const listeners = new Set<(channel: UpdateChannel | null) => void>()
+  const setNightly = vi.fn(async (nightly: boolean) => { const now = { version: '0.8.2', nightly }; listeners.forEach(tell => tell(now)); return now })
+  window.azarisDesktop = {
+    updates: { get: async () => ({ kind: 'none' }), onChange: () => () => {}, install: async () => true,
+      channel: async () => ({ version: '0.8.2', nightly: false }), onChannel: callback => { listeners.add(callback); return () => { listeners.delete(callback) } }, setNightly },
+    notifications: { show: async () => true, onClick: () => () => {}, setBadge: async () => {} },
+  } satisfies Desktop
+  try {
+    await open('/app/settings#updates')
+    await says('This app gets regular updates.')
+    await click('Nightly updates')
+    expect(setNightly).toHaveBeenCalledWith(true)
+    await says('This app gets nightly updates.')
+    expect(page.querySelector('.fr-nightly')).not.toBeNull()
+    await click('Nightly updates')
+    expect(setNightly).toHaveBeenLastCalledWith(false)
+    await says('This app gets regular updates.')
+  } finally { delete window.azarisDesktop }
+  unmount()
+  stop()
+  await open('/app/settings')
+  await says('Time zone')
+  expect(document.body.textContent).not.toContain('App updates')
 })

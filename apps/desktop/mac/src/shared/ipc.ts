@@ -59,6 +59,9 @@ export const IPC = {
   webUpdateGet: "web-update:get",
   webUpdateChanged: "web-update:changed",
   webUpdateInstall: "web-update:install",
+  webUpdateChannel: "web-update:channel",
+  webUpdateNightly: "web-update:nightly",
+  webUpdateChannelChanged: "web-update:channel-changed",
   // Agent notifications from the web app (cloud-notifications.cjs).
   webNotifyShow: "web-notify:show",
   webNotifyClick: "web-notify:click",
@@ -382,6 +385,12 @@ export type DesktopUpdateView =
   | { kind: "downloading"; version: string; percent: number | null }
   | { kind: "ready"; version: string };
 
+/** Which updates this copy of the app gets. */
+export interface UpdateChannelView {
+  version: string;
+  nightly: boolean;
+}
+
 /** One agent notification as the web app asks for it. `tag` names what it is
  * about (a conversation); a newer one with the same tag replaces it. */
 export interface WebNotification {
@@ -406,6 +415,11 @@ export interface AzarisDesktopBridge {
     onChange(cb: (v: DesktopUpdateView) => void): () => void;
     /** Restarts into a downloaded update (asks first if Claude Code is mid-run); false when none is ready. */
     install(): Promise<boolean>;
+    /** Null in a build without updates. */
+    channel(): Promise<UpdateChannelView | null>;
+    onChannel(cb: (v: UpdateChannelView | null) => void): () => void;
+    /** Turning it on asks in a native dialog. Answers with what is so afterwards. */
+    setNightly(on: boolean): Promise<UpdateChannelView | null>;
   };
   /** Running agents on this Mac (hosting mode). Left out of builds that can't host. */
   hosting?: {

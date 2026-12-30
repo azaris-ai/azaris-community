@@ -39,7 +39,7 @@ const macCalls = Object.freeze(['get','turnOn','update','addFolder','removeFolde
 /** What any other page on the workspace's address gets. */
 const macConnecting = Object.freeze({off:true, reason:'connecting'})
 
-function createBridge({app, ipcMain, Notification, show, update = () => {}, install = () => {}, browser = () => {}, mac = () => null}) {
+function createBridge({app, ipcMain, Notification, show, update = () => {}, install = () => {}, channel = () => null, chooseNightly = () => {}, browser = () => {}, mac = () => null}) {
   const windows = new Map() // window -> its address
   const given = new Set() // windows with this Mac's controls
   const counts = new Map()
@@ -75,6 +75,9 @@ function createBridge({app, ipcMain, Notification, show, update = () => {}, inst
   const calls = {
     update:() => updateView(update()),
     install:() => install(),
+    channel:() => channel(),
+    // The app asks before it turns them on. Answers with what is so afterwards.
+    nightly:async (_win,on) => { await chooseNightly(on === true); return channel() },
     browser:win => browser(win), // never an address from the page
     notify,
     badge:(win,n) => count(win,cleanCount(n)),
@@ -87,6 +90,12 @@ function createBridge({app, ipcMain, Notification, show, update = () => {}, inst
       if (!win || event.senderFrame !== win.webContents.mainFrame || !own(win,windows.get(win))) throw Error('Invalid workspace request')
       return call(win,...args)
     })
+  }
+
+  const tell = (name, value) => {
+    for (const [win,base] of windows) {
+      if (!win.isDestroyed() && own(win,base)) win.webContents.send('workspace:'+name,value)
+    }
   }
 
   return {
@@ -113,11 +122,8 @@ function createBridge({app, ipcMain, Notification, show, update = () => {}, inst
         if (!win.isDestroyed() && own(win,base)) win.webContents.send('workspace:mac-changed',base === at ? view : macConnecting)
       }
     },
-    updateChanged(state) {
-      for (const [win,base] of windows) {
-        if (!win.isDestroyed() && own(win,base)) win.webContents.send('workspace:update-changed',updateView(state))
-      }
-    },
+    updateChanged:state => tell('update-changed',updateView(state)),
+    channelChanged:view => tell('channel-changed',view),
   }
 }
 

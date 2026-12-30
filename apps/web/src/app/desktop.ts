@@ -6,6 +6,9 @@ import type { MacBridge, MacView } from '@/lib/mac-view'
 
 export type DesktopUpdate = { kind: 'none' } | { kind: 'downloading'; version: string; percent: number | null } | { kind: 'ready'; version: string }
 
+/** Which updates this copy of the app gets. */
+export interface UpdateChannel { version: string; nightly: boolean }
+
 /** The owner hasn't turned it on. `restart`: it failed to start, and tries again when the app opens.
  * `connecting`: it's on, but the app isn't connected to this workspace now. */
 export interface MacOff { off: true; reason?: 'restart' | 'connecting' }
@@ -16,6 +19,11 @@ export interface Desktop {
     onChange(callback: (update: DesktopUpdate) => void): () => void
     /** Restarts into the update. False when a page kept its changes. */
     install(): Promise<boolean>
+    /** Null in a build without updates. An older app has none of these three. */
+    channel?(): Promise<UpdateChannel | null>
+    onChannel?(callback: (channel: UpdateChannel | null) => void): () => void
+    /** Turning it on asks in a native dialog. Answers with what is so afterwards. */
+    setNightly?(on: boolean): Promise<UpdateChannel | null>
   }
   /** Opens this workspace in the default browser, signed in. An older app has no such button. */
   openInBrowser?(): Promise<void>
@@ -50,6 +58,20 @@ export function useDesktopUpdate() {
     return () => { current = false; off() }
   }, [])
   return update
+}
+
+/** Null in a browser, and in an app that gets no updates. */
+export function useUpdateChannel() {
+  const [channel, setChannel] = useState<UpdateChannel | null>(null)
+  useEffect(() => {
+    const updates = desktop()?.updates
+    if (!updates?.channel || !updates.onChannel) return
+    let current = true
+    const off = updates.onChannel(setChannel)
+    updates.channel().then(now => { if (current) setChannel(now) }).catch(() => {})
+    return () => { current = false; off() }
+  }, [])
+  return channel
 }
 
 /** The number on the app's Dock icon. */

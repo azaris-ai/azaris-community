@@ -52,7 +52,7 @@ const label = {local:'Local',live:'Live',replay:'Replay'}
 const windows = createWindows({changed:windowsChanged})
 // The app's window: the welcome screen, the local workspace and Cloud take turns
 // in it. The offline demo has a window of its own.
-const shown = createOneWindow({WebContentsView, changed:placeChanged, closed:placeClosed, create:() =>
+const shown = createOneWindow({WebContentsView, changed:placeChanged, closed:placeClosed, named:title => isNightly() ? title+' (Nightly)' : title, create:() =>
   nativeWindow('Azaris',['window-state.json','workspace-live.json'],closeApp)})
 const demo = createOneWindow({WebContentsView, closed:() => demo.destroy(), create:() =>
   nativeWindow('Azaris — Replay',['workspace-replay.json'],() => void closePage(demo.front()))})
@@ -400,6 +400,8 @@ function openBridge() {
   cloudBridge.handle('updates',{
     [channels.updateGet]:() => updateView(updater.state()),
     [channels.updateInstall]:() => updater.install(),
+    [channels.updateChannel]:() => updater.channel(),
+    [channels.updateNightly]:async on => { await updater.chooseNightly(on === true); return updater.channel() },
   })
   const notifier = createNotifier({app:dock('cloud'),Notification,opened:tag => {
     cloud?.show()
@@ -751,7 +753,7 @@ function buildMenu() {
   const stop = {label:'Stop Azaris on This Computer…',click:()=>stopMode('live')}
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac ? [{label:'Azaris',submenu:[
-      {role:'about',label:'About Azaris'}, ...updates,
+      {role:'about',label:isNightly() ? 'About Azaris Nightly' : 'About Azaris'}, ...updates,
       {type:'separator'},settings,{type:'separator'},stop,{type:'separator'},
       {role:'hide',label:'Hide Azaris'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit',label:'Quit Azaris'},
     ]}] : [{label:'Azaris',submenu:[settings,{type:'separator'},stop,{type:'separator'},{role:'quit',label:'Quit Azaris'}]}]),
@@ -800,10 +802,27 @@ function buildMenu() {
   ]))
 }
 
-function setup() {
-  app.setAboutPanelOptions?.({applicationName:'Azaris', applicationVersion:app.getVersion(),
+// With nightly updates on, the app says so wherever it shows its name, and its
+// Dock icon is dark. Both kinds of update are the same app, so its icon in
+// Finder, and in the Dock while it is closed, stays the regular one.
+const isNightly = () => updater?.channel?.()?.nightly === true
+let labeled = false
+function labelApp() {
+  const nightly = isNightly()
+  app.setAboutPanelOptions?.({applicationName:nightly ? 'Azaris Nightly' : 'Azaris', applicationVersion:app.getVersion(),
     copyright:'© 2026 Azaris LLC', website:'https://azaris.ai'})
-  localBridge = createBridge({app:dock('local'), ipcMain, Notification, show:bringUp, update:() => updater?.state(), install:() => updater?.install(), browser:openInBrowser, mac:macForPage})
+  if (nightly === labeled) return
+  labeled = nightly
+  shown.retitle()
+  // It is only a label: never stop the app for it.
+  try { app.dock?.setIcon(join(resources,nightly ? 'dock-nightly.png' : 'dock.png')) } catch (err) { console.error('Dock icon:',err) }
+  localBridge.channelChanged(updater.channel())
+  cloud?.send(channels.updateChannelChanged,updater.channel())
+}
+
+function setup() {
+  localBridge = createBridge({app:dock('local'), ipcMain, Notification, show:bringUp, update:() => updater?.state(), install:() => updater?.install(),
+    channel:() => updater?.channel() ?? null, chooseNightly:on => updater?.chooseNightly(on), browser:openInBrowser, mac:macForPage})
   for (const [channel,handler] of Object.entries({
     check:async mode => {
       if (work) return progress()
@@ -836,6 +855,7 @@ function setup() {
     confirmRestart:async () => !macAccess.running || await macAccess.running.confirmRestart(),
     afterInstallFailed:() => { quitting = closedAll = false; openFirst() },
     onChange:state => {
+      labelApp()
       buildMenu()
       localBridge.updateChanged(state)
       cloud?.send(channels.updateChanged,updateView(state))
@@ -850,6 +870,7 @@ function setup() {
     },
   })
   openBridge()
+  labelApp()
   buildMenu()
   app.on('activate',() => {
     macAccess.running?.activated()
