@@ -815,6 +815,7 @@ type turn struct {
 	calls   map[string]int    // tool call → step
 	musing  int               // the thought that is still coming in: its step + 1
 	summing int               // and the summary of a long chat
+	plan    int               // the agent's task list: its step + 1
 	asks    map[string]string // the agent's prompt ID → step ID
 	sent    map[string]string // step ID → the answer on its way to the agent
 	units   int               // length of the text in UTF-16 units
@@ -853,6 +854,9 @@ func newTurn(c *chats, rec *chatRecord, partial *chatMessage) *turn {
 			t.marks = append(t.marks, stepMark{units: st.Pos, bytes: byteOffset(t.reply.Text, st.Pos), version: 1})
 			if st.Status == "running" || st.Status == "pending" {
 				st.Status = "failed"
+			}
+			if st.Kind == "plan" {
+				t.plan = i + 1
 			}
 		}
 		t.units = utf16Len(t.reply.Text)
@@ -1024,7 +1028,7 @@ func (t *turn) stream() *activityStream {
 		t.mu.Lock()
 		defer t.mu.Unlock()
 		t.reply.Text, t.reply.Steps, t.reply.Files = "", nil, nil
-		t.marks, t.units, t.segment, t.musing, t.summing = nil, 0, stepMark{}, 0, 0
+		t.marks, t.units, t.segment, t.musing, t.summing, t.plan = nil, 0, stepMark{}, 0, 0, 0
 		t.epoch++
 		t.touch()
 	}
@@ -1108,10 +1112,32 @@ func (t *turn) stream() *activityStream {
 		t.update(i, func(st *chatStep) { st.settle(map[bool]string{true: "failed", false: "done"}[failed]) })
 		t.segment, t.since, t.spoke = t.here(), time.Now(), time.Time{}
 	}
+	s.plan = t.planned
 	s.helper = t.help
 	s.ask = t.request
 	s.settle = t.withdraw
 	return s
+}
+
+// planned keeps the agent's task list as one step, which changes in place.
+func (t *turn) planned(items []planItem) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if len(items) == 0 && t.plan == 0 {
+		return
+	}
+	plan, status := make([]planItem, 0, len(items)), "done"
+	for _, item := range items {
+		if item.Status != "completed" && item.Status != "cancelled" {
+			status = "running"
+		}
+		plan = append(plan, planItem{limitText(strings.Join(strings.Fields(item.Text), " "), 300), item.Status})
+	}
+	if t.plan == 0 {
+		t.plan = t.step(chatStep{Kind: "plan", Label: "Tasks", Status: status, Plan: plan}, t.here()) + 1
+		return
+	}
+	t.update(t.plan-1, func(st *chatStep) { st.Plan, st.Status = plan, status })
 }
 
 // summed ends the summary of a long chat, whether or not the agent said so.

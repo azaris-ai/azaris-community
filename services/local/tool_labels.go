@@ -41,7 +41,7 @@ var toolPhrases = []toolPhrase{
 	phrase(`^OPEN_PANEL$`, "Opening that for you"),
 	phrase(`(?i)^GET_([A-Z_]*_)?USAGE$`, "Checking your usage"),
 	phrase(`(?i)^REVIEW_`, "Preparing a draft for you to review"),
-	phrase(`^todo$`, "Planning the steps"),
+	phrase(`^todo(_list)?$`, "Planning the steps"),
 	phrase(`^delegate_task$`, "Handing part of this to a helper"),
 	phrase(`^session_search$`, "Looking through past conversations"),
 	phrase(`^send_message$`, "Sending a message"),

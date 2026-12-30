@@ -464,6 +464,12 @@ const scripted: Record<string, Reply> = {
     { label: 'Searched the web', tool: 'web_search', detail: 'forecast April 12', pos: 0 }, { label: 'Ran a command', tool: 'terminal', detail: 'cat notes.md', pos: 42, status: 'failed' },
     { kind: 'helper', label: 'Read the seed catalog', detail: 'Peas are sold out.', ms: 41_000 },
   ] },
+  plan: { text: 'Go with Harlow for spring. Every delivery came on time.', steps: [
+    ...[0, 1, 2, 3, 4].map((done): Partial<Step> => ({ id: 'plan', kind: 'plan', label: 'Tasks', status: done < 4 ? 'running' : 'done',
+      plan: ['Pull the last six months of orders', 'Compare price and delivery times', 'Work out the cost of late deliveries', 'Write the recommendation']
+        .map((text, i) => ({ text, status: i < done ? 'completed' : i === done ? 'in_progress' : 'pending' })) })).flatMap((step, i): Partial<Step>[] =>
+      i < 4 ? [step, { label: 'Read a file', tool: 'read_file', detail: `orders-${i + 1}.csv` }] : [step]),
+  ] },
   error: { text: '', error: { code: 'subscription_limit', message: 'Your ChatGPT plan has hit its usage limit.', fix: 'OpenAI shows when it resets. To keep going now, choose another AI model in Settings.', action: { label: 'Manage usage', href: 'https://chatgpt.com/settings/usage' } } },
 }
 

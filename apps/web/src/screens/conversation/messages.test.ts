@@ -40,6 +40,17 @@ it('tells a saved private value from a declined one and a missed one', () => {
   expect(secret({ status: 'failed' })).toBe('expired')
 })
 
+it('shows the task list in place of the calls that wrote it', () => {
+  const plan = [{ text: 'Look', status: 'completed' as const }, { text: 'Write', status: 'in_progress' as const }]
+  const call = step({ id: 'c', tool: 'todo_list' }), list = step({ id: 'p', kind: 'plan', status: 'running', plan })
+  const m = shared([call, list, step({ id: 't', tool: 'terminal' })], { live: true })
+  expect([m.plan, m.toolCalls!.map(c => c.id), m.secretRequests, m.lastEvent, m.cutOff]).toEqual([plan, ['t'], [], 'text', undefined])
+  // An agent that can't tell its list still says that it planned.
+  expect(shared([call])).toMatchObject({ toolCalls: [{ id: 'c' }] })
+  expect(shared([list], {}, { stopped: true }).cutOff).toBe(true)
+  expect(shared([{ ...list, plan: [] }]).plan).toEqual([])
+})
+
 it('says what a reply on its way is doing', () => {
   const doing = (steps: Step[], context = {}, extra?: Partial<Message>) => { const m = shared(steps, { live: true, ...context }, extra); return [m.lastEvent, m.notice] }
   expect(doing([])).toEqual(['text', undefined])

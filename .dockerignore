@@ -26,6 +26,7 @@
 !services/local/learned_plugin.py
 !services/local/plan_cli.py
 !services/local/run_news.py
+!services/local/run_plan.py
 !services/local/terminal_*.py
 !services/local/voice_worker.py
 !services/memory/run.py

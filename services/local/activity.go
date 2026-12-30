@@ -28,6 +28,7 @@ type activityStream struct {
 	thought func(text string)              // what it thought before its next step
 	musing  func(delta string)             // the same thought while it is still thinking
 	summing func(over bool)                // it sums up a chat that got long
+	plan    func([]planItem)               // its task list, whole, after it changed
 	helper  func(helperNews)               // work it handed to a copy of itself
 	ask     func(p prompt)                 // it needs the owner
 	settle  func(key string)               // it stopped waiting

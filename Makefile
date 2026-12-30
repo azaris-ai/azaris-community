@@ -18,7 +18,7 @@ test:
 	npm --prefix apps/web test
 	npm --prefix apps/desktop test
 	npm --prefix apps/chrome-extension run check
-	python3 -m unittest scripts/test_preflight.py scripts/test_launcher.py scripts/test_open.py scripts/test_third_party.py scripts/test_review_history.py scripts/test_provider_notices.py scripts/test_source_candidate.py scripts/test_check_honcho_source.py scripts/test_mac_components.py scripts/test_check_mac.py scripts/test_terminal.py scripts/test_run_news.py scripts/test_fetch.py scripts/test_memory_service.py scripts/test_contributor_check.py
+	python3 -m unittest scripts/test_preflight.py scripts/test_launcher.py scripts/test_open.py scripts/test_third_party.py scripts/test_review_history.py scripts/test_provider_notices.py scripts/test_source_candidate.py scripts/test_check_honcho_source.py scripts/test_mac_components.py scripts/test_check_mac.py scripts/test_terminal.py scripts/test_run_news.py scripts/test_run_plan.py scripts/test_fetch.py scripts/test_memory_service.py scripts/test_contributor_check.py
 
 verify: test web
 	python3 scripts/smoke.py

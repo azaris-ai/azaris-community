@@ -15,6 +15,12 @@ export interface DelegatedTask {
   durationSeconds?: number;
 }
 
+/** One line of the task list the agent keeps while it works. */
+export interface PlanItem {
+  text: string;
+  status: "pending" | "in_progress" | "completed" | "cancelled";
+}
+
 /** A single tool invocation surfaced by Hermes' tool-progress events. */
 export interface ToolCall {
   /** Stable id (Hermes toolCallId) used to upsert running → completed. */
@@ -121,6 +127,10 @@ export interface ChatMessage {
   /** Server-gated activity for a finite run that joins its investigations. */
   longRunning?: boolean;
   tasks?: DelegatedTask[];
+  /** The agent's own task list, as it stands (lib/plan.ts). */
+  plan?: PlanItem[];
+  /** The turn was cut off: the owner stopped it, or it failed. */
+  cutOff?: boolean;
   /** Approval requests raised during this turn, oldest first. */
   approvals?: ApprovalRequest[];
   /** Questions the agent asked during this turn, oldest first. */

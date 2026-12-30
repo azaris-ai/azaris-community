@@ -124,6 +124,7 @@ describe("toolStatusPhrase", () => {
     expect(toolStatusPhrase("mcp__azaris_usage__GET_ROUTINE_USAGE")).toBe("Checking your usage");
     expect(toolStatusPhrase("session_search")).toBe("Looking through past conversations");
     expect(toolStatusPhrase("todo")).toBe("Planning the steps");
+    expect(toolStatusPhrase("todo_list")).toBe("Planning the steps");
   });
   it("never reads a deferred tool call as a phone call", () => {
     expect(toolStatusPhrase("tool_call")).toBe("Working on it");

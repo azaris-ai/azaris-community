@@ -74,11 +74,13 @@ export type Goal = {
 
 export type ChatFile = { id: string; name: string; type?: string; size?: number; by?: 'you' | 'agent' }
 
+export type PlanItem = { text: string; status: 'pending' | 'in_progress' | 'completed' | 'cancelled' }
+
 export type Step = {
   id: string
   /** A helper is work the agent handed to a copy of itself: the label is
    * what it was asked to find out and the detail is what it found. */
-  kind: 'thinking' | 'tool' | 'approval' | 'question' | 'secret' | 'helper'
+  kind: 'thinking' | 'tool' | 'approval' | 'question' | 'secret' | 'helper' | 'plan'
   label: string
   detail?: string
   tool?: string
@@ -92,6 +94,8 @@ export type Step = {
   plain?: string
   /** The command can do more than `plain` says. */
   unclear?: boolean
+  /** The agent's own task list, as it stands. */
+  plan?: PlanItem[]
   /** How much of the message's text came before this step. */
   pos?: number
 }

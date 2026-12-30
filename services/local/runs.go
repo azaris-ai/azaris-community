@@ -110,6 +110,7 @@ type runFrame struct {
 	Summary     string          `json:"summary"`
 	Seconds     float64         `json:"duration_seconds"`
 	Index       int             `json:"task_index"`
+	Plan        []planItem      `json:"plan"`
 }
 
 type runStatus struct {
@@ -458,6 +459,10 @@ func (f *runFollower) handle(ctx context.Context, fr runFrame) (event, bool) {
 			f.s.result(cmp.Or(fr.Call, fr.Tool), string(fr.Error) == "true")
 		}
 		f.handIn(ctx, false)
+	case "plan.updated": // from run_plan.py
+		if f.s.plan != nil {
+			f.s.plan(fr.Plan)
+		}
 	case "subagent.start", "subagent.complete":
 		if f.s.helper != nil {
 			id := cmp.Or(fr.Subagent, strconv.Itoa(fr.Index)+" "+fr.Goal)
