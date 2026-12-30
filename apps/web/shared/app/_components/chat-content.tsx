@@ -1,6 +1,6 @@
 "use client";
 
-import {
+import { Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -68,7 +68,8 @@ import { toolDisplayName, toolIcon, type ToolLucide } from "@/lib/tool-icons";
 import { donePhrase, isPlumbingTool, runningPhrase, shownLabel } from "@/lib/tool-narration";
 import { splitThought } from "@/lib/thinking";
 import { groupTrace, splitByToolCalls, type SegmentGroup } from "@/lib/chat-segments";
-import { foldWork, formatElapsed, workSummary, type TraceItem } from "@/lib/reply-work";
+import { foldWork, formatElapsed, settledItems, workSummary, type TraceItem } from "@/lib/reply-work";
+import { PlanCard } from "@/app/_components/plan-card";
 import { matchingCommands, type SlashCommand } from "@/lib/slash-commands";
 import { Markdown, MarkdownLink } from "@/app/_components/markdown";
 import { linkTokens } from "@/lib/text-links";
@@ -922,9 +923,15 @@ function MessageBubble({
     );
   }
 
+  const planned = !!message.plan?.length;
   const renderGroup = (group: SegmentGroup, i: number) => {
     if (group.kind === "trace") {
-      return <TraceRail key={`trace-${i}`} items={group.items} message={message} />;
+      const rail = <TraceRail items={group.items} message={message} />;
+      if (!planned) return <Fragment key={`trace-${i}`}>{rail}</Fragment>;
+      // Beside a task list the steps fold as they end; what the agent is on
+      // right now is the status line's to say.
+      const over = settledItems(group.items, message);
+      return over.length > 0 && <FoldedWork key={`trace-${i}`} summary={workSummary(over)}>{rail}</FoldedWork>;
     }
     const seg = group.segment;
     if (seg.kind === "approval") {
@@ -952,12 +959,25 @@ function MessageBubble({
   // Settled, the steps fold into one line above the answer; while the agent
   // works they stay open on the rail (reply-work.ts).
   const fold = message.streaming ? null : foldWork(groups);
+  // The task list stands under the work while it goes on, above a question
+  // that holds it up, and above the answer once there is one.
+  const plan = planned && (
+    <PlanCard
+      plan={message.plan!}
+      state={!message.streaming ? (message.cutOff ? "cut" : "over") : waitingWord && !message.notice ? "waiting" : "working"}
+    />
+  );
+  const asks = groups.findIndex((g) => g.kind === "one" &&
+    ((g.segment.kind === "approval" && g.segment.approval.status === "pending") ||
+      (g.segment.kind === "question" && g.segment.question.status === "pending")));
+  const planAt = !message.streaming ? 0 : asks < 0 ? groups.length : asks;
 
   if (
     !message.streaming &&
     !message.content &&
     !message.toolCalls?.length &&
     !message.tasks?.length &&
+    !planned &&
     !message.approvals?.length &&
     !message.questions?.length &&
     !message.secretRequests?.length &&
@@ -985,10 +1005,15 @@ function MessageBubble({
             <FoldedWork summary={workSummary(fold.items, message.workedSeconds)}>
               <TraceRail items={fold.items} message={message} />
             </FoldedWork>
+            {plan}
             {fold.after.map((group, i) => renderGroup(group, fold.before.length + 1 + i))}
           </>
         ) : (
-          groups.map(renderGroup)
+          <>
+            {groups.slice(0, planAt).map(renderGroup)}
+            {plan}
+            {groups.slice(planAt).map((group, i) => renderGroup(group, planAt + i))}
+          </>
         )}
         {message.secretRequests?.map((r) => (
           <SecretRequestCard key={r.requestId} agentId={agentId} request={r} />

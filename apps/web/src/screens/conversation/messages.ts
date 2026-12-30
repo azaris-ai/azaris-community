@@ -71,12 +71,17 @@ export function toShared(m: Message, { chat, live = false, lost, quiet, asked, s
     toolCalls: [], thoughts: [], approvals: [], questions: [], secretRequests: [], tasks: [],
     ...(note && { resumed: note }),
     ...(m.error && !quiet && { error: m.error.message }),
+    ...(!live && (m.stopped || m.error) && { cutOff: true }),
     ...(!live && { workedSeconds: storedWorkSeconds(asked, at) }),
   }
   const steps = m.steps ?? []
+  const planned = steps.some(s => s.kind === 'plan')
   steps.forEach((step, seq) => {
     const place = Math.min(step.pos ?? 0, text.length), open = live && step.status === 'pending', running = live && step.status === 'running'
     if (step.kind === 'thinking') shared.thoughts!.push({ id: step.id, text: step.detail || step.label, at: place, seq })
+    else if (step.kind === 'plan') shared.plan = step.plan ?? []
+    // The list itself shows, so the call that wrote it has nothing to add.
+    else if (step.kind === 'tool' && planned && /^todo(_list)?$/.test(step.tool ?? '')) return
     // Reading up on earlier chats is no tool the agent chose, so it has only its own words.
     else if (step.kind === 'tool') shared.toolCalls!.push({
       id: step.id, tool: step.tool && step.tool !== 'long_chat' ? step.tool : step.label, label: step.detail, at: place, seq,
@@ -94,7 +99,7 @@ export function toShared(m: Message, { chat, live = false, lost, quiet, asked, s
     })
   })
   if (!shared.streaming) return shared
-  const last = steps.at(-1), page = pages(text).find(p => typeof p !== 'string' && 'writing' in p)
+  const last = steps.filter(s => s.kind !== 'plan').at(-1), page = pages(text).find(p => typeof p !== 'string' && 'writing' in p)
   shared.lastEvent = last?.status === 'running' && last.kind === 'thinking' ? 'reasoning' : last?.status === 'running' ? 'tool' : 'text'
   if (lost) shared.notice = 'Reconnecting…'
   else if (page && typeof page !== 'string') shared.notice = 'Making a page: ' + page.title

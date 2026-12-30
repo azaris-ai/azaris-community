@@ -27,7 +27,7 @@ const PHRASES: Array<[RegExp, string]> = [
   [/^OPEN_PANEL$/, "Opening that for you"],
   [/^GET_[A-Z_]*USAGE$/, "Checking your usage"],
   [/^REVIEW_/, "Preparing a draft for you to review"],
-  [/^todo$/, "Planning the steps"],
+  [/^todo(_list)?$/, "Planning the steps"],
   [/^delegate_task$/, "Handing part of this to a helper"],
   [/^session_search$/, "Looking through past conversations"],
   [/^send_message$/, "Sending a message"],

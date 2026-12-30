@@ -771,6 +771,22 @@ def check_thoughts(app, owner):
     expect(last["text"].endswith("Finished.") and [s["status"] for s in last["steps"] if s.get("tool") == "long_chat"] == ["done"], "and then answers", last)
 
 
+def check_plan(owner):
+    """The agent's task list shows as one step, whichever way it reaches the tool."""
+    first = [{"id": "1", "content": "Compare the prices", "status": "in_progress"}, {"id": "2", "content": "Write it up", "status": "pending"}]
+    later = [{"id": "1", "content": "Compare the prices", "status": "completed"}, {"id": "2", "content": "Write it up", "status": "in_progress"}]
+    owner.results([["wait", 0]])
+    print("      the agent has " + ("todo_list" if "todo_list" in owner.tools else "todo_list behind tool_call"))
+    call = lambda todos: ["todo_list", {"todos": todos}] if "todo_list" in owner.tools else ["tool_call", {"name": "todo_list", "arguments": {"todos": todos}}]
+    chat = owner.send(json.dumps({"steps": [call(first), call(later)]}))
+    seen = [s for s in owner.pending(chat, "default", "watch") if s["kind"] == "plan"]
+    last = owner.reply(chat)
+    states = lambda step: [item["status"] for item in step["plan"]]
+    expect(seen and states(seen[0]) == ["in_progress", "pending"] and states(seen[-1]) == ["completed", "in_progress"], "the task list shows and changes", (seen, last))
+    kept = [s for s in last["steps"] if s["kind"] == "plan"]
+    expect(len(kept) == 1 and states(kept[0]) == ["completed", "in_progress"] and kept[0]["plan"][0]["text"] == "Compare the prices", "and the reply keeps one", last)
+
+
 def check_new_agent(owner):
     """An agent makes another one, once the owner has said yes."""
     names = lambda: [a["name"] for a in owner.ask("agents")["agents"]]
@@ -991,6 +1007,8 @@ def main():
             check_new_agent(owner)
         if want("thoughts"):
             check_thoughts(app, owner)
+        if want("plan"):
+            check_plan(owner)
         if want("computer"):
             check_no_computer(app, owner)
         if want("second"):

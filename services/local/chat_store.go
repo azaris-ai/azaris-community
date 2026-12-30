@@ -50,9 +50,14 @@ type chatAction struct {
 	Href  string `json:"href"`
 }
 
+type planItem struct {
+	Text   string `json:"text"`
+	Status string `json:"status"` // pending | in_progress | completed | cancelled
+}
+
 type chatStep struct {
 	ID      string   `json:"id"`
-	Kind    string   `json:"kind"` // thinking | tool | approval | question | secret | helper
+	Kind    string   `json:"kind"` // thinking | tool | approval | question | secret | helper | plan
 	Label   string   `json:"label"`
 	Detail  string   `json:"detail,omitempty"`
 	Tool    string   `json:"tool,omitempty"`
@@ -65,6 +70,8 @@ type chatStep struct {
 	Plain   string   `json:"plain,omitempty"` // what an approval's command does, in plain words
 	// Unclear means the command can do more than Plain says.
 	Unclear bool `json:"unclear,omitempty"`
+	// Plan is the agent's own task list as it stands. Empty is a list it cleared.
+	Plan []planItem `json:"plan,omitzero"`
 	// Pos is how much of the message's text came before this step, in
 	// UTF-16 units like a JavaScript string index.
 	Pos int `json:"pos"`

@@ -119,10 +119,11 @@ RUN --mount=type=bind,source=scripts/agent_users.sh,target=/agent-users.sh \
  && sh /agent-users.sh h 11000 /nonexistent /usr/sbin/nologin \
  && useradd -M -U -u 11000 -d /nonexistent -s /usr/sbin/nologin plans \
  && printf 'Host computer\n  Port 2222\n  GlobalKnownHostsFile /run/azaris/known_hosts\n  UserKnownHostsFile /dev/null\n  StrictHostKeyChecking yes\n' > /etc/ssh/ssh_config.d/azaris.conf
-# Our changes to Hermes: made on Local's, already in Live's.
+# Our changes to Hermes: made on Local's, already in Live's but for the task list.
 RUN --mount=type=bind,source=scripts/hermes_edits.sh,target=/hermes-edits.sh \
     --mount=type=bind,source=services/local/run_news.py,target=/run_news.py \
-    sh /hermes-edits.sh /run_news.py
+    --mount=type=bind,source=services/local/run_plan.py,target=/run_plan.py \
+    sh /hermes-edits.sh /run_news.py /run_plan.py
 ENV AZARIS_WEB_DIR=/opt/azaris/web \
     AZARIS_MANAGED_DIR=/var/lib/azaris \
     HERMES_HOME=/var/lib/azaris/hermes \

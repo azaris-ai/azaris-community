@@ -6,6 +6,7 @@
 // and a reopened reply (steps kept, offsets not) folds the same way.
 
 import type { SegmentGroup } from "@/lib/chat-segments";
+import type { ChatMessage } from "@/lib/chat-types";
 import { donePhrase } from "@/lib/tool-narration";
 
 export type TraceItem = Extract<SegmentGroup, { kind: "trace" }>["items"][number];
@@ -40,6 +41,16 @@ export function foldWork(groups: SegmentGroup[]): {
     items: groups.flatMap((g) => (g.kind === "trace" ? g.items : [])),
     after: groups.slice(first).filter((g) => g.kind !== "trace"),
   };
+}
+
+/** The steps that are over, of a reply that is still going. */
+export function settledItems(items: TraceItem[], message: Pick<ChatMessage, "thoughts" | "lastEvent">): TraceItem[] {
+  const thinking = message.lastEvent === "reasoning" ? message.thoughts?.at(-1)?.id : undefined;
+  return items.flatMap((item): TraceItem[] => {
+    if (item.kind === "thought") return item.thought.id === thinking ? [] : [item];
+    const calls = item.calls.filter((call) => call.status !== "running");
+    return calls.length > 0 ? [{ ...item, calls }] : [];
+  });
 }
 
 /** "a", "a and b", "a, b and c", "a, b and 3 more". */

@@ -66,6 +66,33 @@ it('queues a message during a reply and can take it back', async () => {
   await until(() => !page.textContent!.includes('Second'))
 })
 
+const tasks = (...done: ('completed' | 'in_progress' | 'pending')[]) => ({ id: 'plan', kind: 'plan' as const, label: 'Tasks', status: 'running' as const,
+  plan: done.map((status, i) => ({ text: `Task ${i + 1}`, status })) })
+const card = () => page.querySelector('section[aria-label=Tasks]')
+
+it('keeps one task list up to date and folds it above the answer', async () => {
+  await show({ pace: 40, reply: () => ({ text: 'All set.', steps: [tasks('in_progress', 'pending'), { label: 'Read a file', tool: 'read_file' }, tasks('completed', 'in_progress'), tasks('completed', 'completed')] }) })
+  await type(box(), 'Plan it')
+  await click('Send')
+  await until(() => card()?.textContent?.includes('0/2'))
+  expect(card()!.querySelector('[aria-current=step]')!.textContent).toBe('In progress: Task 1')
+  await until(() => card()?.textContent?.includes('1/2'))
+  expect(page.querySelectorAll('section[aria-label=Tasks]')).toHaveLength(1)
+  await until(() => card()?.textContent === 'Tasks2/2')
+  expect(page.textContent!.indexOf('2/2')).toBeLessThan(page.textContent!.indexOf('All set.'))
+  act(() => card()!.querySelector('button')!.click())
+  expect(card()!.textContent).toContain('Done: Task 2')
+})
+
+it('holds the task list above a question that waits', async () => {
+  await show({ reply: () => ({ text: 'Friday it is.', steps: [tasks('completed', 'in_progress')], ask: { kind: 'question', label: 'Which day?', choices: ['Friday'] } }) })
+  await type(box(), 'Plan it')
+  await click('Send')
+  await until(() => page.textContent!.includes('Which day?'))
+  expect(card()!.querySelector('[aria-current=step]')!.textContent).toBe('Waiting for you: Task 2')
+  expect(page.textContent!.indexOf('Task 2')).toBeLessThan(page.textContent!.indexOf('Which day?'))
+})
+
 it('asks for an approval in the reply and sends the answer', async () => {
   await show({ reply: () => ({ text: 'Done.', ask: { label: 'Run a command', detail: 'rm -r build', plain: 'It will delete files.' } }) })
   await type(box(), 'Clean up')

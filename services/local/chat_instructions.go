@@ -78,7 +78,11 @@ Hand off to your owner with your message_owner tool for refunds, cancellations, 
 
 const placeNote = `This chat's ID on {channel} is {place}.`
 
-const webChatExtras = `## Buttons and pages in this chat
+const webChatExtras = `## Your task list
+
+For work that takes three or more steps, keep your task list with todo_list: write it before you start, with a few short tasks in plain words, and update it as each one is done. The chat shows it to your owner while you work, so don't repeat it in your reply. Skip it for quick answers.
+
+## Buttons and pages in this chat
 
 Link to a page of this app by its path and the chat turns the link into a button: [Connect Gmail](/app/integrations?open=gmail), [Ways to talk](/app/chat?panel=channels), [Review](/app/review), [Documents](/app/documents), [Routine](/app/cron), [Memories](/app/memories), [Settings](/app/settings/agent). Use one when the next step is on that page, on a line of its own.
 
