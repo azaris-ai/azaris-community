@@ -6,7 +6,6 @@
 // and a reopened reply (steps kept, offsets not) folds the same way.
 
 import type { SegmentGroup } from "@/lib/chat-segments";
-import type { ChatMessage } from "@/lib/chat-types";
 import { donePhrase } from "@/lib/tool-narration";
 
 export type TraceItem = Extract<SegmentGroup, { kind: "trace" }>["items"][number];
@@ -43,14 +42,25 @@ export function foldWork(groups: SegmentGroup[]): {
   };
 }
 
-/** The steps that are over, of a reply that is still going. */
-export function settledItems(items: TraceItem[], message: Pick<ChatMessage, "thoughts" | "lastEvent">): TraceItem[] {
-  const thinking = message.lastEvent === "reasoning" ? message.thoughts?.at(-1)?.id : undefined;
-  return items.flatMap((item): TraceItem[] => {
-    if (item.kind === "thought") return item.thought.id === thinking ? [] : [item];
-    const calls = item.calls.filter((call) => call.status !== "running");
-    return calls.length > 0 ? [{ ...item, calls }] : [];
-  });
+/** Calls a long run of steps shows at its end. */
+const BRIEF_CALLS = 4;
+
+/**
+ * A run of steps cut to what matters while it goes on: its latest calls, and
+ * any earlier one that is still running or failed. `hidden` holds the ids of
+ * the other calls. Thoughts from before the last of those go with them. A
+ * single call is never hidden: the button for it takes the same room.
+ */
+export function briefWork(items: TraceItem[], brief: boolean): { shown: TraceItem[]; hidden: Set<string> } {
+  const calls = items.flatMap((item) => (item.kind === "tools" ? item.calls : []));
+  const over = calls.slice(0, -BRIEF_CALLS).filter((call) => call.status !== "running" && !call.failed);
+  if (!brief || over.length < 2) return { shown: items, hidden: new Set() };
+  const hidden = new Set(over.map((call) => call.id));
+  const cut = Math.max(...items.map((item, i) => (item.kind === "tools" && item.calls.some((call) => hidden.has(call.id)) ? i : -1)));
+  return {
+    shown: items.filter((item, i) => (item.kind === "thought" ? i > cut : item.calls.some((call) => !hidden.has(call.id)))),
+    hidden,
+  };
 }
 
 /** "a", "a and b", "a, b and c", "a, b and 3 more". */

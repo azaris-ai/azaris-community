@@ -14,7 +14,8 @@ import { mockSettings, type MockSettings } from './settings'
 
 type Chat = Omit<ChatSummary, 'running' | 'needsYou'> & { messages: Message[]; queue: Queued[]; draft: string }
 type Turn = { events: TurnEvent[]; step?: Step; listeners: Set<(event: TurnEvent) => void>; answer?: (answer?: string) => void; stop: () => void }
-type Reply = { text: string; steps?: Partial<Step>[]; ask?: Partial<Step> } & Pick<Message, 'files' | 'suggestions' | 'error' | 'model'>
+/** `say`: text the agent writes before that step. */
+type Reply = { text: string; steps?: (Partial<Step> & { say?: string })[]; ask?: Partial<Step> } & Pick<Message, 'files' | 'suggestions' | 'error' | 'model'>
 
 export type MockOptions = {
   /** The anonymous daily count, seen and on unless this says otherwise. */
@@ -149,8 +150,17 @@ export function createMock(options: MockOptions = {}) {
       message.steps = [...message.steps!.filter(s => s.id !== step.id), step]
       tell({ type: 'step', step })
     }
-    for (const part of steps) {
-      const step: Step = { id: uuid(made++), kind: 'tool', label: 'Worked', status: 'running', at: Date.now(), pos: 0, ...part }
+    const say = async (words: string) => {
+      for (const word of words.split(/(?<=\s)/)) {
+        if (stopped) break
+        message.text += word
+        tell({ type: 'delta', text: word })
+        if (pace) await wait()
+      }
+    }
+    for (const { say: before, ...part } of steps) {
+      if (before) await say(before)
+      const step: Step = { id: uuid(made++), kind: 'tool', label: 'Worked', status: 'running', at: Date.now(), pos: message.text.length, ...part }
       show(step)
       await wait()
       show({ ...step, status: part.status ?? 'done' })
@@ -165,12 +175,7 @@ export function createMock(options: MockOptions = {}) {
       show({ ...step, status: said === undefined ? 'failed' : 'answered', ...(said !== undefined && (step.kind !== 'secret' || said) && { answer: step.kind === 'secret' ? 'Saved' : said }) })
       changed(agent, chat)
     }
-    for (const word of answer.split(/(?<=\s)/)) {
-      if (stopped) break
-      message.text += word
-      tell({ type: 'delta', text: word })
-      if (pace) await wait()
-    }
+    await say(answer)
     message.at = Date.now()
     if (stopped) message.stopped = true
     else Object.assign(message, rest)
@@ -452,6 +457,11 @@ function silence() {
   return wav.buffer
 }
 
+const read = (detail: string): Partial<Step> => ({ label: 'Read a file', tool: 'read_file', detail })
+const plan = (done: number): Partial<Step> => ({ id: 'plan', kind: 'plan', label: 'Tasks', status: done < 4 ? 'running' : 'done',
+  plan: ['Pull the last six months of orders', 'Compare price and delivery times', 'Work out the cost of late deliveries', 'Write the recommendation']
+    .map((text, i) => ({ text, status: i < done ? 'completed' : i === done ? 'in_progress' : 'pending' })) })
+
 /** "show question" and the like get a reply of that kind, to look at one. */
 const scripted: Record<string, Reply> = {
   approve: { text: 'Done.', ask: { label: 'Run a command', detail: 'rm -r build', plain: 'It will delete files. Deleted files can’t be brought back.' } },
@@ -465,10 +475,13 @@ const scripted: Record<string, Reply> = {
     { kind: 'helper', label: 'Read the seed catalog', detail: 'Peas are sold out.', ms: 41_000 },
   ] },
   plan: { text: 'Go with Harlow for spring. Every delivery came on time.', steps: [
-    ...[0, 1, 2, 3, 4].map((done): Partial<Step> => ({ id: 'plan', kind: 'plan', label: 'Tasks', status: done < 4 ? 'running' : 'done',
-      plan: ['Pull the last six months of orders', 'Compare price and delivery times', 'Work out the cost of late deliveries', 'Write the recommendation']
-        .map((text, i) => ({ text, status: i < done ? 'completed' : i === done ? 'in_progress' : 'pending' })) })).flatMap((step, i): Partial<Step>[] =>
-      i < 4 ? [step, { label: 'Read a file', tool: 'read_file', detail: `orders-${i + 1}.csv` }] : [step]),
+    plan(0), { say: 'I’ll pull the last six months of orders first.\n\n', ...read('orders-0.csv'), status: 'failed' },
+    ...Array.from({ length: 11 }, (_, i) => read(`orders-${i + 1}.csv`)),
+    plan(1), { say: 'Now I’m checking how each supplier does on delivery times.\n\n', label: 'Searched the web', tool: 'web_search', detail: 'Harlow Textiles delivery times' },
+    { kind: 'thinking', label: 'Thought', detail: '**Comparing the two**\n\nNorthfield is cheaper, but its reviews mention late orders.' },
+    { label: 'Searched the web', tool: 'web_search', detail: 'Northfield wholesale reviews' },
+    plan(2), { say: 'Two of Northfield’s five deliveries came late. I’m working out what that cost you.\n\n', ...read('invoices.csv') },
+    { label: 'Ran a command', tool: 'terminal', detail: 'python late_costs.py' }, plan(3), plan(4),
   ] },
   error: { text: '', error: { code: 'subscription_limit', message: 'Your ChatGPT plan has hit its usage limit.', fix: 'OpenAI shows when it resets. To keep going now, choose another AI model in Settings.', action: { label: 'Manage usage', href: 'https://chatgpt.com/settings/usage' } } },
 }

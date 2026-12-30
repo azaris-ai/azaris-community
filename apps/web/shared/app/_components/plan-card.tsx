@@ -60,7 +60,8 @@ export function PlanCard({ plan, state }: { plan: PlanItem[]; state: PlanState }
         aria-expanded={open}
         className="flex w-full items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left"
       >
-        <MarkIcon mark={finished ? "done" : state === "working" ? "working" : state === "waiting" ? "waiting" : "left"} />
+        {/* Open and going on, the list below has the marks. */}
+        {(!open || !live) && <MarkIcon mark={finished ? "done" : state === "working" ? "working" : state === "waiting" ? "waiting" : "left"} />}
         <span className="font-medium">Tasks</span>
         <span className="min-w-0 flex-1 truncate text-muted-foreground">{!open && current >= 0 && plan[current].text}</span>
         <span className="text-[13px] tabular-nums text-muted-foreground" aria-label={`${done} of ${total} done`}>

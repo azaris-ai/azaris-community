@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Thought, ToolCall } from "@/lib/chat-types";
 import { groupTrace, splitByToolCalls } from "./chat-segments";
-import { foldWork, formatElapsed, storedWorkSeconds, workSummary, type TraceItem } from "./reply-work";
+import { briefWork, foldWork, formatElapsed, storedWorkSeconds, workSummary, type TraceItem } from "./reply-work";
 
 const call = (id: string, tool: string, at: number): ToolCall => ({ id, tool, status: "completed", at });
 const thought = (id: string, text: string, at: number): Thought => ({ id, text, at });
@@ -91,5 +91,29 @@ describe("storedWorkSeconds", () => {
     expect(storedWorkSeconds(43_400, 1_000)).toBeUndefined();
     expect(storedWorkSeconds(0, 7 * 3600 * 1000)).toBeUndefined();
     expect(storedWorkSeconds(1, 1 + 7 * 3600 * 1000)).toBeUndefined();
+  });
+});
+
+describe("briefWork", () => {
+  const tools = (...calls: ToolCall[]): TraceItem => ({ kind: "tools", calls });
+  const read = (n: number, extra: Partial<ToolCall> = {}): ToolCall => ({ ...call(`${n}`, "read_file", 0), ...extra });
+  const many = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => read(from + i));
+
+  it("keeps the latest four, and any other that runs or failed", () => {
+    const { shown, hidden } = briefWork([tools(read(1), read(2, { failed: true }), read(3, { status: "running" }), ...many(4, 9))], true);
+    expect([...hidden]).toEqual(["1", "4", "5"]);
+    expect(shown).toHaveLength(1);
+  });
+  it("drops the batches and thoughts before them that are over", () => {
+    const t = (id: string): TraceItem => ({ kind: "thought", thought: thought(id, id, 0) });
+    const items = [t("a"), tools(...many(1, 3)), t("b"), tools(...many(4, 6)), t("c"), tools(read(7))];
+    const { shown, hidden } = briefWork(items, true);
+    expect([...hidden]).toEqual(["1", "2", "3"]);
+    expect(shown).toEqual(items.slice(2));
+  });
+  it("leaves a short run alone, and everything once asked for", () => {
+    const five = [tools(...many(1, 5))];
+    expect(briefWork(five, true)).toEqual({ shown: five, hidden: new Set() });
+    expect(briefWork([tools(...many(1, 9))], false).hidden.size).toBe(0);
   });
 });

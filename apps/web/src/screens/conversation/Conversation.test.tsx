@@ -84,6 +84,57 @@ it('keeps one task list up to date and folds it above the answer', async () => {
   expect(card()!.textContent).toContain('Done: Task 2')
 })
 
+const transcript = () => page.querySelector<HTMLElement>('[data-transcript]')!
+const read = (detail: string) => ({ label: 'Read a file', tool: 'read_file', detail })
+const steps = [tasks('in_progress', 'pending'), { say: 'First the orders. ', ...read('a.csv') }, ...'bcdefg'.split('').map(n => read(n + '.csv')),
+  { say: 'Now the reviews. ', label: 'Searched the web', tool: 'web_search', detail: 'Harlow' }]
+
+it('shows the steps it is on beside the task list, and folds them once it moves on', async () => {
+  await show({ pace: 60, reply: () => ({ text: 'word '.repeat(12), steps }) })
+  await type(box(), 'Plan it')
+  await click('Send')
+  await until(() => transcript().textContent!.includes('a.csv'))
+  expect(card()!.querySelector('button svg.animate-spin')).toBeNull()
+  await until(() => transcript().textContent!.includes('g.csv'))
+  expect(transcript().textContent).toMatch(/Show 3 earlier calls.*d\.csv.*g\.csv/)
+  expect(transcript().textContent).not.toContain('a.csv')
+  // The words that follow don't fold it; the next step does.
+  await until(() => transcript().textContent!.includes('Now the'))
+  expect(transcript().textContent).toContain('g.csv')
+  await until(() => transcript().textContent!.includes('Harlow'))
+  expect(transcript().textContent).toContain('Read files · 7')
+  expect(transcript().textContent).not.toContain('g.csv')
+  await until(() => transcript().textContent!.includes('word'))
+  expect(transcript().textContent).toContain('Harlow')
+  expect(transcript().textContent).toContain('Working')
+  await until(() => !find('Stop'))
+  expect(transcript().textContent).not.toContain('Harlow')
+})
+
+it('leaves steps open that were opened by hand', async () => {
+  await show({ pace: 60, reply: () => ({ text: 'word '.repeat(12), steps }) })
+  await type(box(), 'Plan it')
+  await click('Send')
+  await click(await until(() => find('Show 3 earlier calls')) as HTMLElement)
+  await until(() => transcript().textContent!.includes('Harlow'))
+  expect(transcript().textContent).toMatch(/a\.csv.*g\.csv/)
+})
+
+it('folds nothing while the reader is scrolled up', async () => {
+  await show({ pace: 60, reply: () => ({ text: 'word '.repeat(20), steps }) })
+  await type(box(), 'Plan it')
+  await click('Send')
+  await until(() => transcript().textContent!.includes('g.csv'))
+  const height = Object.defineProperties(transcript(), { scrollHeight: { value: 2000, configurable: true }, clientHeight: { value: 500, configurable: true } })
+  const scrollTo = (top: number) => act(async () => { height.scrollTop = top; height.dispatchEvent(new Event('scroll', { bubbles: true })) })
+  await scrollTo(1500)
+  await scrollTo(300)
+  await until(() => transcript().textContent!.includes('Harlow'))
+  expect(transcript().textContent).toContain('g.csv')
+  await scrollTo(1500)
+  await until(() => transcript().textContent!.includes('Read files · 7'))
+})
+
 it('holds the task list above a question that waits', async () => {
   await show({ reply: () => ({ text: 'Friday it is.', steps: [tasks('completed', 'in_progress')], ask: { kind: 'question', label: 'Which day?', choices: ['Friday'] } }) })
   await type(box(), 'Plan it')
