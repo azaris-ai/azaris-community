@@ -1,0 +1,84 @@
+# Gives everyone a nightly build that has proved itself. Nothing is built here:
+# people get the same signed files. A maintainer approves each run on GitHub.
+# See "Nightly and regular Mac releases" in docs/release.md.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Nightly version to release. Empty for the newest.
+        type: string
+      percent:
+        description: Share of Macs that get it. Run it again with a higher one to widen.
+        type: choice
+        options: ["10", "25", "50", "100"]
+        default: "10"
+      replace_hosted_app:
+        description: First release only. Replaces the hosted Azaris Desktop app for every customer.
+        type: boolean
+        default: false
+
+concurrency:
+  group: stable
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Settles the version first, so the approval is for exactly that build.
+  choose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.find.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - id: find
+        env:
+          VERSION: ${{ inputs.version }}
+          PERCENT: ${{ inputs.percent }}
+          REPLACE: ${{ inputs.replace_hosted_app }}
+        run: |
+          found=$(node apps/desktop/feed.cjs find "$VERSION")
+          echo "$found" | tee -a "$GITHUB_OUTPUT"
+          commit=$(sed -n 's/^commit=//p' <<< "$found")
+          {
+            echo "### Azaris $(sed -n 's/^version=//p' <<< "$found") for $PERCENT% of Macs"
+            echo "Built from [\`${commit:0:7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$commit)."
+            if [[ "$REPLACE" == true ]]; then echo "**Replaces the hosted Azaris Desktop app.**"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: choose
+    name: Release ${{ needs.choose.outputs.version }} to ${{ inputs.percent }}% of Macs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Holds the key to the regular feed, and gives it out only after a maintainer approves.
+    environment: stable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - env:
+          FEED_KEY_ID: ${{ secrets.STABLE_FEED_KEY_ID }}
+          FEED_KEY_SECRET: ${{ secrets.STABLE_FEED_KEY_SECRET }}
+          VERSION: ${{ needs.choose.outputs.version }}
+          PERCENT: ${{ inputs.percent }}
+          REPLACE: ${{ inputs.replace_hosted_app }}
+        run: |
+          args=("$VERSION" "$PERCENT")
+          if [[ "$REPLACE" == true ]]; then args+=(--replace-hosted-app); fi
+          node apps/desktop/feed.cjs stable "${args[@]}"

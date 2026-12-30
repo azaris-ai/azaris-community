@@ -149,5 +149,6 @@ async function build() {
 build().catch(error => {
   // Never echo credentials from an external tool's arguments.
   console.error(error.cmd ? 'Desktop verification command failed.' : error.message)
-  process.exitCode = 1
+  // Not process.exitCode: electron-builder's exit hook replaces it with 0.
+  process.exit(1)
 })

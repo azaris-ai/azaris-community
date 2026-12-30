@@ -1,0 +1,50 @@
+# Packages the Mac app on both kinds of Mac when a change could break the nightly
+# build. Nothing is signed or published, and no secrets are used.
+name: Mac package
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/mac-package.yml
+      - .github/workflows/nightly.yml
+      - apps/desktop/package-lock.json
+      - apps/desktop/packaging.cjs
+      - apps/desktop/prepare.mjs
+      - apps/desktop/release-version.cjs
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package for ${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'arm64' && (vars.MAC_ARM_RUNNER || 'macos-15') || (vars.MAC_INTEL_RUNNER || 'macos-15-intel') }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.26.10
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: node apps/desktop/release-version.cjs 99999
+      - run: npm --prefix apps/web ci --ignore-scripts
+      - run: npm --prefix apps/desktop ci --ignore-scripts
+      - run: npm --prefix apps/web run build
+      - name: Package without a signature
+        working-directory: apps/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm run prepare-app
+          npm run package
+          node verify-preview.cjs

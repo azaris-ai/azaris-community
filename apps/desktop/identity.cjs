@@ -28,6 +28,9 @@ const desktop = Object.freeze({
   // One folder and one latest-mac.yml for both Mac architectures. Copies people
   // already have look here, so it can't move.
   feed:'https://azaris-downloads.t3.tigrisfiles.io/desktop/updates',
+  // The same builds, straight after each merge, for people who ask for them in
+  // the app menu. A bucket of its own, so its key can't change the feed above.
+  nightlyFeed:'https://azaris-nightly.t3.tigrisfiles.io/updates',
   // Permission only. Crash reports also need Mac access to be on (mac-access.cjs)
   // and an address, which only an official build is given.
   telemetry:true,
