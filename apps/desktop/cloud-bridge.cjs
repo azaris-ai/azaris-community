@@ -12,6 +12,7 @@ const prefixes = Object.freeze({
 const channels = Object.freeze({
   groups:'web-bridge:groups',
   updateGet:'web-update:get', updateInstall:'web-update:install', updateChanged:'web-update:changed',
+  updateChannel:'web-update:channel', updateNightly:'web-update:nightly', updateChannelChanged:'web-update:channel-changed',
   notifyShow:'web-notify:show', notifyBadge:'web-notify:badge', notifyClick:'web-notify:click',
   offerGet:'web-offer:get', offerAccept:'web-offer:accept',
   placeComputer:'web-place:computer',

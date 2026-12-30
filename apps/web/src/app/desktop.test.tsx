@@ -3,8 +3,9 @@ import { act } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { click, find, page, render, start, stop, unmount, until } from '../mock/testing'
 import { AccountButton } from '../frame/Footer'
+import { NightlyPill } from '../frame/NightlyPill'
 import { UpdatePill } from '../frame/UpdatePill'
-import type { Desktop, DesktopUpdate } from './desktop'
+import type { Desktop, DesktopUpdate, UpdateChannel } from './desktop'
 import { hear, notificationsOn, resetNotificationsForTests, useNotifier } from './notifications'
 import { getRoute } from './router'
 import { blankChat, getState, resetStoreForTests } from './store'
@@ -57,6 +58,24 @@ it('shows an update on its way, then restarts into it', async () => {
   expect(install).toHaveBeenCalledOnce()
   act(() => changed({ kind: 'none' }))
   expect(page.querySelector('.fr-update')).toBeNull()
+})
+
+it('says which updates the app gets only while they are nightly, and opens their switch', async () => {
+  let turned = (_: UpdateChannel | null) => {}
+  Object.assign(window.azarisDesktop!.updates, { channel: async () => ({ version: '0.8.2', nightly: false }),
+    onChannel: (callback: typeof turned) => { turned = callback; return () => {} } })
+  render(<NightlyPill/>)
+  await act(async () => {})
+  expect(page.querySelector('.fr-nightly')).toBeNull()
+  act(() => turned({ version: '0.8.2', nightly: true }))
+  expect(page.querySelector('.fr-nightly')?.textContent).toBe('Nightly 0.8.2')
+  await click('Nightly 0.8.2. Open app updates')
+  expect([getRoute().page, window.location.hash]).toEqual(['settings', '#updates'])
+  unmount()
+  // An older app has no such thing.
+  delete window.azarisDesktop!.updates.channel
+  render(<NightlyPill/>)
+  expect(page.querySelector('.fr-nightly')).toBeNull()
 })
 
 it('opens the workspace in the browser from the account menu, in the app only', async () => {

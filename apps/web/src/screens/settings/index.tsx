@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import { Clock, LaptopMinimal, LogOut, Mic, SlidersHorizontal, UserRound } from 'lucide-react'
+import { Clock, Download, LaptopMinimal, LogOut, Mic, SlidersHorizontal, UserRound } from 'lucide-react'
 import { SETTINGS_BUTTON } from '@/app/app/settings/ai-model-parts'
 import { LinksPanel } from '@/app/app/settings/links-panel'
 import { useSectionHash } from '@/app/app/settings/section-rail'
 import { SettingsFrame, type SettingsPageSection } from '@/app/app/settings/settings-frame'
 import { zoneParts } from '@/lib/zones'
 import { post } from '../../api/client'
+import { useUpdateChannel } from '../../app/desktop'
 import { useOwner } from '../../app/owner'
 import { useStore } from '../../app/store'
 import { useVoice } from '../../app/voice/voice'
 import { toastError } from '../../ui'
+import { AppUpdatesCard } from './AppUpdatesCard'
 import { isElectronDesktop } from './CloudAccess'
 import { CountCard } from './CountCard'
 import { ComputerCard } from './ComputerCard'
@@ -34,6 +36,7 @@ export default function SettingsScreen() {
   const owner = useOwner(), zone = owner?.timeZone
   const name = owner?.name.trim() || 'Account'
   const managed = useStore(s => s.mode === 'managed')
+  const channel = useUpdateChannel()
   const voice = useVoice(), speaks = !!voice?.available
   const sections: SettingsPageSection<string>[] = [
     { id: 'time-zone', label: 'Time zone', icon: Clock, blurb: 'The clock your agents run routines on and tell you times by.',
@@ -42,6 +45,8 @@ export default function SettingsScreen() {
       blurb: speaks ? 'Speak timing and the sidebar, saved in this browser.' : 'Notifications, replies and the sidebar, saved in this browser.' },
     ...voice && speaks ? [{ id: 'voices', label: 'Voices', icon: Mic, blurb: 'Your own ElevenLabs voices, for any of your agents.', content: <VoicesCard voice={voice}/> }] : [],
     ...managed ? [{ id: 'computer', label: 'Your computer', icon: LaptopMinimal, blurb: 'Your files, apps and screen on this Mac, for your agents.', content: <ComputerCard/>, lazy: true }] : [],
+    ...channel ? [{ id: 'updates', label: 'App updates', icon: Download, blurb: 'Your version of the Azaris app, and which updates it gets.',
+      summary: { label: channel.nightly ? 'Nightly' : 'Regular', missing: false }, content: <AppUpdatesCard channel={channel}/> }] : [],
     { id: 'account', label: 'Account', icon: UserRound, blurb: managed ? 'Your name, the anonymous count, licenses and support.' : 'Licenses and support.',
       content: <div className="space-y-6">{managed && <OwnerName/>}{managed && <CountCard/>}<LinksPanel title="Licenses and support" links={links}/></div> },
   ]

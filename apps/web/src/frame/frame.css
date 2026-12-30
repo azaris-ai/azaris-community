@@ -74,6 +74,10 @@
 .fr-update-ready { background: #0a84ff; color: #fff; }
 .fr-update-ready:hover { background: color-mix(in srgb, #0a84ff 90%, transparent); }
 .fr-update-compact { justify-content: center; width: 36px; margin: 0; padding: 0; }
+.fr-nightly { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; height: 26px; margin: 2px 0 6px 6px; padding: 0 10px; border: 1px solid #2b3a63; border-radius: 13px; font-size: 12px; font-weight: 600; background: #0b1020; color: #9fd2ff; }
+.fr-nightly:hover { background: #16203c; }
+.fr-nightly svg { flex: none; }
+.fr-nightly-compact { justify-content: center; width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 18px; }
 
 /* Settings and Usage */
 .fr-account-page { display: flex; flex-direction: column; height: 100%; }

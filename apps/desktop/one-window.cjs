@@ -15,8 +15,9 @@ function raise(win) {
  * create() makes the empty native window, the first time there is a page for
  * it. changed() runs when another page comes to the front. closed(page, behind)
  * runs when the front page is really gone, with the one that was there before.
+ * named(title) is a page's title as the window shows it.
  */
-function createOneWindow({WebContentsView, create, changed = () => {}, closed = () => {}}) {
+function createOneWindow({WebContentsView, create, changed = () => {}, closed = () => {}, named = title => title}) {
   const views = new Map() // page -> its view, the one shown last at the end
   let win, front, area, hiding = false
 
@@ -75,6 +76,8 @@ function createOneWindow({WebContentsView, create, changed = () => {}, closed = 
     return made
   }
 
+  const retitle = () => { if (front) win.setTitle(named(front.title)) }
+
   /** Puts a page in front, also in a window that is hidden and stays so. */
   function select(page) {
     if (page === front || page.isDestroyed()) return
@@ -82,7 +85,7 @@ function createOneWindow({WebContentsView, create, changed = () => {}, closed = 
     views.delete(page)
     views.set(page,view)
     front = page
-    win.setTitle(page.title)
+    retitle()
     view.setVisible(true)
     area.addChildView(view) // On top. The old one goes once it is covered.
     before?.setVisible(false)
@@ -114,7 +117,7 @@ function createOneWindow({WebContentsView, create, changed = () => {}, closed = 
   }
 
   return {
-    page, select, show, hide, onScreen,
+    page, select, show, hide, onScreen, retitle,
     front:() => front,
     role:() => front?.role,
     window:() => win ?? null,

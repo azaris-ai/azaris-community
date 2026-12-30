@@ -27,6 +27,9 @@ const keys: Omit<Required<AzarisDesktopBridge>, "version"> = {
     get: () => ipcRenderer.invoke(IPC.webUpdateGet),
     onChange: (cb) => on(IPC.webUpdateChanged, cb),
     install: () => ipcRenderer.invoke(IPC.webUpdateInstall),
+    channel: () => ipcRenderer.invoke(IPC.webUpdateChannel),
+    onChannel: (cb) => on(IPC.webUpdateChannelChanged, cb),
+    setNightly: (on: boolean) => ipcRenderer.invoke(IPC.webUpdateNightly, on),
   },
   notifications: {
     show: (n: WebNotification) => ipcRenderer.invoke(IPC.webNotifyShow, n),

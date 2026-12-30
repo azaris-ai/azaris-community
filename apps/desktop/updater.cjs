@@ -128,7 +128,7 @@ function createUpdater(deps) {
 
   let state = {kind:'idle'}
   let updater, loadFailed = false
-  let manual = false, prompting = false, installing = false
+  let manual = false, prompting = false, installing = false, choosing = false
   let announced
   let firstTimer, everyTimer
   let readyAt = null, lastCheck = 0
@@ -343,9 +343,15 @@ function createUpdater(deps) {
     d.onChange(state)
   }
 
-  /** The menu item. Turning it on asks first, and looks for one right away. */
+  /** The menu item, and the switch in Settings. Turning it on asks first, and
+   * looks for one right away. */
   async function chooseNightly(on) {
-    if (!status.ok || on === nightly) return
+    if (!status.ok || on === nightly || choosing) return
+    choosing = true
+    try { await askNightly(on) } finally { choosing = false }
+  }
+
+  async function askNightly(on) {
     if (!on) {
       setNightly(false)
       await info('Nightly updates are off','You keep Azaris '+app.getVersion()+' until a regular update is newer.')
@@ -357,7 +363,7 @@ function createUpdater(deps) {
       buttons:['Get Nightly Updates','Cancel'], defaultId:1, cancelId:1})
     if (response !== 0) { d.onChange(state); return } // Redraws the menu without the tick.
     setNightly(true)
-    await check({manual:true})
+    void check({manual:true})
   }
 
   return {
@@ -366,6 +372,9 @@ function createUpdater(deps) {
     state:() => state,
     automatic:() => automatic,
     nightly:() => nightly,
+    chooseNightly,
+    /** Which updates this copy gets, for its label and Settings. Null when it gets none. */
+    channel:() => status.ok ? {version:app.getVersion(), nightly} : null,
     check,
     checkIfStale,
     install,
