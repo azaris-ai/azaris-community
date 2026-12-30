@@ -400,21 +400,23 @@ class Allowlist:
     """Reviewed exceptions. A host counts only in the files its entry names."""
     hosts: dict[str, set[str]]
     signing: set[str]
+    uploads: set[str]
     used: set[tuple[str, str]]
 
 
 def load_allowlist(root: Path) -> tuple[Allowlist, list[Finding]]:
-    allow = Allowlist({}, set(), set())
+    allow = Allowlist({}, set(), set(), set())
     path = root / ALLOW_FILE
     if not path.is_file():
         return allow, []
 
     def bad(message: str) -> tuple[Allowlist, list[Finding]]:
-        return Allowlist({}, set(), set()), [Finding("error", "allowlist", message, ALLOW_FILE)]
+        return Allowlist({}, set(), set(), set()), [Finding("error", "allowlist", message, ALLOW_FILE)]
 
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        for section, fields in (("fly_hosts", {"host", "paths", "reason"}), ("signing_identity", {"paths", "reason"})):
+        for section, fields in (("fly_hosts", {"host", "paths", "reason"}), ("signing_identity", {"paths", "reason"}),
+                                ("upload_command", {"paths", "reason"})):
             for entry in data.pop(section, []):
                 if set(entry) != fields or not entry["reason"].strip() or not entry["paths"]:
                     return bad(f"every {section} entry needs exactly {', '.join(sorted(fields))}")
@@ -422,8 +424,10 @@ def load_allowlist(root: Path) -> tuple[Allowlist, list[Finding]]:
                     return bad("name each file in full, without wildcards or folders")
                 if section == "fly_hosts":
                     allow.hosts.setdefault(entry["host"].lower(), set()).update(entry["paths"])
-                else:
+                elif section == "signing_identity":
                     allow.signing.update(entry["paths"])
+                else:
+                    allow.uploads.update(entry["paths"])
     except (ValueError, AttributeError, TypeError, KeyError):
         return bad("allowlist is not valid")
     if data:
@@ -433,7 +437,7 @@ def load_allowlist(root: Path) -> tuple[Allowlist, list[Finding]]:
 
 def check_private_references(rel: str, text: str, allow: Allowlist | None = None) -> list[Finding]:
     """Find signing identities, internal hosts and private documents. Never print the match."""
-    allow = allow or Allowlist({}, set(), set())
+    allow = allow or Allowlist({}, set(), set(), set())
     findings: list[Finding] = []
 
     def add(message: str, line: int | None = None) -> None:
@@ -471,12 +475,16 @@ def check_private_references(rel: str, text: str, allow: Allowlist | None = None
         if SENTRY_DSN_RE.search(line):
             add("Sentry DSN. Add it when the official app is built", lineno)
         if UPLOAD_RE.search(line):
-            add("release upload command", lineno)
+            if rel in allow.uploads:
+                allow.used.add(("upload", rel))
+            else:
+                add("release upload command", lineno)
     return findings
 
 
 def check_unused_allowances(allow: Allowlist) -> list[Finding]:
     wanted = {(host, rel) for host, paths in allow.hosts.items() for rel in paths} | {("", rel) for rel in allow.signing}
+    wanted |= {("upload", rel) for rel in allow.uploads}
     return [Finding("warn", "allowlist", "entry no longer needed. Remove it from " + ALLOW_FILE, rel)
             for _, rel in sorted(wanted - allow.used)]
 

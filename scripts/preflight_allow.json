@@ -48,5 +48,13 @@
       ],
       "reason": "The hosting daemon runs as root and accepts calls only from the signed Azaris app."
     }
+  ],
+  "upload_command": [
+    {
+      "paths": [
+        "apps/desktop/feed.cjs"
+      ],
+      "reason": "GitHub Actions puts approved Mac builds on the update feeds with it. The keys are environment secrets."
+    }
   ]
 }

@@ -342,6 +342,25 @@ class PreflightTest(unittest.TestCase):
                 self.assertIn(place, out)
             self.assertIn("WARN [allowlist] services/azarisd/tunnel.go: entry no longer needed", out)
 
+    def test_upload_commands_need_a_reviewed_file(self) -> None:
+        line = "curl --upload" + "-file app.zip https://example.org/\n"
+        entry = {"paths": ["feed.cjs"], "reason": "Runs in GitHub Actions"}
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = _make_fixture(tmp, with_license=True)
+            _write(repo, preflight.ALLOW_FILE, json.dumps({"upload_command": [entry]}))
+            _write(repo, "feed.cjs", line)
+            _git(repo, "add", ".")
+            code, out = _run_cli(repo)
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("[allowlist]", out)
+            _write(repo, "other.cjs", line)
+            _write(repo, "feed.cjs", "nothing\n")
+            _git(repo, "add", ".")
+            code, out = _run_cli(repo)
+            self.assertEqual(code, 1, out)
+            self.assertIn("other.cjs:1: release upload command", out)
+            self.assertIn("WARN [allowlist] feed.cjs: entry no longer needed", out)
+
     def test_untracked_allowlist_is_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = _make_fixture(tmp, with_license=True)

@@ -10,6 +10,11 @@
 // access starts, so a Replay-only session stays offline. The owner can turn
 // them off; "Check for Updates…" always works on an official build.
 //
+// Nightly updates are the owner's choice in the app menu. They come from their
+// own feed and are ordinary official builds, with higher x.y.z versions. A
+// regular release is a nightly that was approved, so going back to regular
+// updates means keeping this version until they catch up.
+//
 // A downloaded update waits for the owner: a notification and a button in the
 // sidebar say it is ready. Restarting closes the windows one by one first so
 // each page can keep unsaved drafts. Only with Mac access on does the app
@@ -20,11 +25,13 @@ const {readFileSync, writeFileSync, mkdirSync} = require('node:fs')
 const {join, dirname} = require('node:path')
 const {stampedIdentity} = require('./identity.cjs')
 
-const FEED = stampedIdentity('darwin',{azarisOfficialRelease:true}).feed
+const {feed:FEED, nightlyFeed:NIGHTLY_FEED} = stampedIdentity('darwin',{azarisOfficialRelease:true})
 const ARCHES = ['arm64','x64']
 const FIRST_CHECK_MS = 60_000
 const EVERY_MS = 30 * 60_000
 const STALE_MS = 10 * 60_000 // coming back to the app checks again after this
+const NIGHTLY_EVERY_MS = 5 * 60_000
+const NIGHTLY_STALE_MS = 60_000
 const PREFS_FILE = 'updates.json'
 // The name earlier versions gave it, so their answer still counts.
 const MOVE_DECLINED_FILE = 'move-to-applications-declined'
@@ -125,14 +132,25 @@ function createUpdater(deps) {
   let announced
   let firstTimer, everyTimer
   let readyAt = null, lastCheck = 0
-  let automatic = status.ok && readAutomatic()
+  const prefs = status.ok ? readPrefs() : {}
+  let automatic = status.ok && prefs.automatic !== false
+  let nightly = status.ok && prefs.nightly === true
 
-  function readAutomatic() {
+  function readPrefs() {
     const text = prefsPath && readOptional(d.readText,prefsPath)
-    try { return JSON.parse(text).automatic !== false } catch { return true }
+    try { return JSON.parse(text) ?? {} } catch { return {} }
+  }
+  function savePrefs() {
+    try { d.writeText(prefsPath,JSON.stringify({automatic, ...(nightly && {nightly})})+'\n') }
+    catch (err) { d.log('update: could not save preference, '+errorMessage(err)) }
   }
   const set = next => { state = next; d.onChange(state) }
   const info = (message, detail) => dialog.showMessageBox({type:'info', message, detail, buttons:['OK']})
+
+  // Pin the verified feed, or its nightly one, so nothing else can redirect it.
+  function pinFeed() {
+    updater?.setFeedURL({provider:'generic', url:nightly ? NIGHTLY_FEED : status.feed, channel:'latest'})
+  }
 
   function load() {
     if (updater || loadFailed) return updater
@@ -145,8 +163,7 @@ function createUpdater(deps) {
       d.log('update: unavailable, '+errorMessage(err))
       return undefined
     }
-    // Pin the verified feed so nothing else can redirect it.
-    updater.setFeedURL({provider:'generic', url:status.feed, channel:'latest'})
+    pinFeed()
     updater.autoDownload = true
     updater.autoInstallOnAppQuit = true
     updater.allowDowngrade = false
@@ -296,7 +313,7 @@ function createUpdater(deps) {
     if (!status.ok || !automatic || everyTimer) return
     const tick = () => { if (automatic && d.hasOnlineWorkspace()) void check() }
     firstTimer = timers.setTimeout(tick,FIRST_CHECK_MS)
-    everyTimer = timers.setInterval(tick,EVERY_MS)
+    everyTimer = timers.setInterval(tick,nightly ? NIGHTLY_EVERY_MS : EVERY_MS)
   }
   function stopSchedule() {
     if (firstTimer) timers.clearTimeout(firstTimer)
@@ -306,16 +323,41 @@ function createUpdater(deps) {
 
   /** The owner came back to the app: catch up if the last check is old. */
   function checkIfStale() {
-    if (automatic && everyTimer && lastCheck && d.now()-lastCheck >= STALE_MS && d.hasOnlineWorkspace()) void check()
+    if (automatic && everyTimer && lastCheck && d.now()-lastCheck >= (nightly ? NIGHTLY_STALE_MS : STALE_MS) && d.hasOnlineWorkspace()) void check()
   }
 
   function setAutomatic(on) {
     if (!status.ok) return
     automatic = on === true
-    try { d.writeText(prefsPath,JSON.stringify({automatic})+'\n') } catch (err) { d.log('update: could not save preference, '+errorMessage(err)) }
+    savePrefs()
     if (!automatic) stopSchedule()
     else if (d.hasOnlineWorkspace()) startSchedule()
     d.onChange(state)
+  }
+
+  function setNightly(on) {
+    nightly = on
+    savePrefs()
+    pinFeed()
+    if (everyTimer) { stopSchedule(); startSchedule() } // They check at different rates.
+    d.onChange(state)
+  }
+
+  /** The menu item. Turning it on asks first, and looks for one right away. */
+  async function chooseNightly(on) {
+    if (!status.ok || on === nightly) return
+    if (!on) {
+      setNightly(false)
+      await info('Nightly updates are off','You keep Azaris '+app.getVersion()+' until a regular update is newer.')
+      return
+    }
+    const {response} = await dialog.showMessageBox({type:'question', message:'Get nightly updates?',
+      detail:'You get each change soon after it is made, before it has been tried by many people. '+
+        'Some may break things, and you can’t go back to an older version. You can turn this off at any time.',
+      buttons:['Get Nightly Updates','Cancel'], defaultId:1, cancelId:1})
+    if (response !== 0) { d.onChange(state); return } // Redraws the menu without the tick.
+    setNightly(true)
+    await check({manual:true})
   }
 
   return {
@@ -323,6 +365,7 @@ function createUpdater(deps) {
     reason:status.ok ? undefined : status.reason,
     state:() => state,
     automatic:() => automatic,
+    nightly:() => nightly,
     check,
     checkIfStale,
     install,
@@ -341,11 +384,12 @@ function createUpdater(deps) {
       if (d.platform !== 'darwin') return []
       const item = menuLabel(state)
       const items = [{label:item.label, enabled:item.enabled, click:() => void (item.action === 'install' ? promptRestart() : check({manual:true}))}]
-      if (status.ok) items.push({label:'Check for Updates Automatically', type:'checkbox', checked:automatic, click:menu => setAutomatic(menu?.checked ?? !automatic)})
+      if (status.ok) items.push({label:'Check for Updates Automatically', type:'checkbox', checked:automatic, click:menu => setAutomatic(menu?.checked ?? !automatic)},
+        {label:'Get Nightly Updates', type:'checkbox', checked:nightly, click:menu => void chooseNightly(menu?.checked ?? !nightly)})
       return items
     },
     stop:stopSchedule,
   }
 }
 
-module.exports = {createUpdater, eligibility, parseFeedConfig, menuLabel, updateView, FEED, FIRST_CHECK_MS, EVERY_MS, STALE_MS}
+module.exports = {createUpdater, eligibility, parseFeedConfig, menuLabel, updateView, FEED, NIGHTLY_FEED, FIRST_CHECK_MS, EVERY_MS, STALE_MS, NIGHTLY_EVERY_MS, NIGHTLY_STALE_MS}

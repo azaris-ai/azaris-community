@@ -10,7 +10,7 @@ const updaterModule = require('../updater.cjs')
 const runtime = require('../runtime.cjs')
 const macAccess = require('../mac-access.cjs')
 const {fakeWindows} = require('./fake-window.cjs')
-const {createUpdater, eligibility, FEED, FIRST_CHECK_MS, EVERY_MS, STALE_MS} = updaterModule
+const {createUpdater, eligibility, FEED, NIGHTLY_FEED, FIRST_CHECK_MS, EVERY_MS, STALE_MS, NIGHTLY_EVERY_MS, NIGHTLY_STALE_MS} = updaterModule
 
 const desktop = join(__dirname,'..')
 const RES = '/Applications/Azaris Desktop.app/Contents/Resources'
@@ -205,6 +205,58 @@ test('opting out stops automatic checks, persists, and keeps the manual check', 
   assert.equal(again.timers.live().length,2)
   // A corrupt preference file means the default (on).
   assert.equal(setup({files:[[join(USER,'updates.json'),'{oops']]}).updater.automatic(),true)
+})
+
+test('nightly updates are asked for, use their own feed and check more often', async () => {
+  const item = s => s.updater.menuItems().find(i => i.label === 'Get Nightly Updates')
+  const s = setup({responses:[1,0]})
+  s.updater.workspaceOpened('local')
+  await s.updater.check()
+  assert.equal(item(s).checked,false)
+  item(s).click({checked:true})
+  await tick()
+  assert.equal(s.updater.nightly(),false,'canceled')
+  assert.deepEqual(s.written,[])
+  assert.equal(s.changes.length,1,'the menu is drawn again without the tick')
+
+  item(s).click({checked:true})
+  await tick()
+  assert.equal(item(s).checked,true)
+  assert.deepEqual(s.written,[[join(USER,'updates.json'),'{"automatic":true,"nightly":true}\n']])
+  assert.deepEqual(s.autoUpdater.feeds.map(f => f.url),[FEED,NIGHTLY_FEED])
+  assert.equal(s.autoUpdater.checks,2,'looks for one right away')
+  assert.equal(s.autoUpdater.allowDowngrade,false)
+  assert.deepEqual(s.timers.live().map(t => t.ms),[FIRST_CHECK_MS,NIGHTLY_EVERY_MS])
+
+  // The other setting keeps this one, and going back keeps the version.
+  s.updater.setAutomatic(false)
+  assert.equal(s.written.at(-1)[1],'{"automatic":false,"nightly":true}\n')
+  item(s).click({checked:false})
+  await tick()
+  assert.equal(s.written.at(-1)[1],'{"automatic":false}\n')
+  assert.equal(s.autoUpdater.feeds.at(-1).url,FEED)
+  assert.match(s.dialog.shown.at(-1).detail,/You keep Azaris 1\.2\.3/)
+  assert.deepEqual(s.timers.live(),[],'automatic checks stay off')
+})
+
+test('nightly updates survive a restart, and only an official build has them', async () => {
+  let time = 1e6
+  const files = [[join(USER,'updates.json'),'{"automatic":true,"nightly":true}\n']]
+  const s = setup({files, deps:{now:() => time}})
+  s.updater.workspaceOpened('local')
+  await s.updater.check()
+  assert.deepEqual(s.autoUpdater.feeds,[{provider:'generic', url:NIGHTLY_FEED, channel:'latest'}])
+  time += NIGHTLY_STALE_MS
+  s.updater.checkIfStale()
+  await tick()
+  assert.equal(s.autoUpdater.checks,2)
+  // Anything but true in the file is the regular feed.
+  for (const text of ['{"nightly":"true"}','{"nightly":1}','null','{oops']) {
+    assert.equal(setup({files:[[join(USER,'updates.json'),text]]}).updater.nightly(),false)
+  }
+  const dev = setup({files, app:{isPackaged:false}})
+  assert.equal(dev.updater.nightly(),false)
+  assert.equal(dev.updater.menuItems().length,1)
 })
 
 test('a missing electron-updater is safe: no crash, a clear manual message', async () => {
