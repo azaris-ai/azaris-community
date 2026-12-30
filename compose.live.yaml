@@ -132,7 +132,7 @@ services:
       DERIVER_REPRESENTATION_BATCH_TARGET_INPUT_TOKENS: "8192"
       DERIVER_POLLING_SLEEP_MAX_INTERVAL_SECONDS: "15"
       SUMMARY_ENABLED: "false"
-      DREAM_ENABLED: "false"
+      DREAM_ENABLED: "false" # the app cleans up itself (learned_clean.go)
     volumes:
       - azaris-live-memory-link:/run/link:ro
     networks: [memory, memory-db]

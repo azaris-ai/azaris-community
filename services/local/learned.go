@@ -99,12 +99,17 @@ type learnedMemory struct {
 		Old       []string    `json:"old,omitempty"` // workspaces still to delete
 		Heard     []heardTurn `json:"heard,omitempty"`
 		Gone      []goneChat  `json:"gone,omitempty"`
+
+		Cleaned map[string]int64 `json:"cleaned,omitempty"` // views, and when (learned_clean.go)
 	}
 	honcho *localMemory
 	known  map[string]bool // peers this workspace has, "" for itself
 	views  map[string]factView
 	rest   map[string]time.Time // agents whose model didn't answer, and until when
 	untidy map[string]time.Time
+
+	heardAt   time.Time // when the owner last wrote, or the app started
+	cleanNext time.Time // no clean-up before
 }
 
 func newLearnedMemory() *learnedMemory {
@@ -137,7 +142,7 @@ func (l *learnedMemory) open(url, dir, linkDir string) error {
 			return err
 		}
 	}
-	l.url = url
+	l.url, l.heardAt = url, time.Now()
 	l.honcho = l.space(l.saved.Workspace)
 	return nil
 }
@@ -262,6 +267,7 @@ func (l *learnedMemory) hear(turn heardTurn) {
 	turn.Said, turn.Reply = limitText(turn.Said, saidLimit), limitText(turn.Reply, replyLimit)
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.heardAt = time.Now()
 	if l.saved.Off {
 		return
 	}
@@ -293,6 +299,7 @@ func (l *learnedMemory) gone(agent, chat string) {
 func (l *learnedMemory) run(ctx context.Context) {
 	for {
 		wait := l.step(ctx)
+		l.clean(ctx)
 		select {
 		case <-ctx.Done():
 			return
@@ -855,7 +862,7 @@ func (l *learnedMemory) clear() error {
 	defer l.mu.Unlock()
 	before := l.saved
 	l.saved.Old = append(slices.Clone(l.saved.Old), l.saved.Workspace)
-	l.saved.Workspace, l.saved.Heard, l.saved.Gone = newOwner(), nil, nil
+	l.saved.Workspace, l.saved.Heard, l.saved.Gone, l.saved.Cleaned = newOwner(), nil, nil, nil
 	if err := l.save(); err != nil {
 		l.saved = before
 		return err
