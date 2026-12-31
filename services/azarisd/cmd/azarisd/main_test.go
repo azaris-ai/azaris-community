@@ -43,7 +43,7 @@ case "$1" in
     case "$script" in
       *"ctr -n default version"*) if [ -f "$D/containerd-down" ]; then echo 'ctr: failed to dial "/run/containerd/containerd.sock"' >&2; exit 1; fi ;;
       *"ctr -n default images ls -q"*) if [ -f "$D/pulled" ]; then cat "$D/pulled"; fi ;;
-      *"nerdctl pull"*) if [ -f "$D/pull-fails" ]; then rm "$D/pull-fails"; echo "pull: connection reset by peer" >&2; exit 1; fi; echo "docker.io/nousresearch/hermes-agent@sha256:` + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" + `" > "$D/pulled" ;;
+      *"nerdctl pull "*) if [ -f "$D/pull-fails" ]; then rm "$D/pull-fails"; echo "pull: connection reset by peer" >&2; exit 1; fi; echo "docker.io/nousresearch/hermes-agent@sha256:` + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" + `" > "$D/pulled" ;;
       *journalctl*) echo "boot: step 3 failed" ;;
       *"tar -x"*) cat > /dev/null; printf '%s\n' "$script" >> "$D/activate.log" ;;
       *"rm -rf /mnt/azaris/agents/"*) printf '%s\n' "$script" >> "$D/remove.log" ;;
@@ -134,8 +134,8 @@ func TestInstallTwoAgentsInTheirOwnSlots(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls, _ := os.ReadFile(filepath.Join(dir, "calls.log"))
-	if strings.Count(string(calls), "nerdctl pull") != 1 {
-		t.Errorf("image pulled %d times, want once (then reused):\n%s", strings.Count(string(calls), "nerdctl pull"), calls)
+	if strings.Count(string(calls), "pull --quiet") != 1 {
+		t.Errorf("image pulled %d times, want once (then reused):\n%s", strings.Count(string(calls), "pull --quiet"), calls)
 	}
 	act, _ := os.ReadFile(filepath.Join(dir, "activate.log"))
 	if !strings.Contains(string(act), "agents/"+agentA+"/slot") || !strings.Contains(string(act), "printf '%s\\n' 2 > /mnt/azaris/agents/"+agentB+"/slot") {
@@ -318,8 +318,8 @@ func TestPrepareRunsOnceInTheBackground(t *testing.T) {
 		t.Errorf("a done prepare restarted: %+v", again)
 	}
 	calls, _ := os.ReadFile(filepath.Join(dir, "calls.log"))
-	if strings.Count(string(calls), "nerdctl pull") != 1 {
-		t.Errorf("pulls: %d", strings.Count(string(calls), "nerdctl pull"))
+	if strings.Count(string(calls), "pull --quiet") != 1 {
+		t.Errorf("pulls: %d", strings.Count(string(calls), "pull --quiet"))
 	}
 }
 
@@ -365,7 +365,7 @@ func TestPrepareRetriesAFailedPull(t *testing.T) {
 		t.Fatalf("prepare ended %+v", s)
 	}
 	calls, _ := os.ReadFile(filepath.Join(dir, "calls.log"))
-	if n := strings.Count(string(calls), "nerdctl pull"); n != 2 {
+	if n := strings.Count(string(calls), "pull --quiet"); n != 2 {
 		t.Errorf("pulls: %d, want 2", n)
 	}
 }

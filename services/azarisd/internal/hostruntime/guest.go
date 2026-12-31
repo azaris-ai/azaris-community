@@ -30,7 +30,9 @@ const (
 	guestLib    = "/usr/local/lib/azaris"
 	guestStart  = guestLib + "/start.sh"
 	guestFence  = guestLib + "/fence.sh"
-	unitTmpl    = "azaris-agent@.service"
+
+	guestNerdctl = "/usr/local/bin/nerdctl"
+	unitTmpl     = "azaris-agent@.service"
 	// legacyUnit ran the one agent of an early test build. Setup removes it.
 	legacyUnit = "azaris-host.service"
 )
@@ -317,4 +319,69 @@ fi
 `
 	}
 	return s
+}
+
+// How a pull is watched: containerd (which does the downloading and the
+// unpacking) writes well over pullMinBytes in pullStall unless it is stuck.
+const (
+	pullStall    = 60        // seconds without progress before a pull is stopped
+	pullMinBytes = 512 << 10 // what counts as progress; an idle containerd writes a few KB a minute
+	pullTries    = 5         // starts, each picking up what the last one finished
+)
+
+// pullScript pulls image, a ref imageRe matched, with guestNerdctl. Downloads
+// in the VM can freeze for good with their connection still open, and nothing
+// in nerdctl or containerd gives up on one. A slow download is left alone.
+// The watching is done in the guest because closing limactl leaves this
+// script running: one still at work is waited for (the lock), and it always
+// ends by itself. A pull from a build without the lock never may, so it is
+// stopped.
+func pullScript(nerdctl, image string, stall int) string {
+	return `exec 9>/run/azaris-pull.lock
+flock 9
+pkill -KILL -f '^` + nerdctl + ` pull ' || true
+err=$(mktemp)
+trap 'rm -f "$err"' EXIT
+written() {
+  w=$(awk '/^wchar:/ {print $2}' "/proc/$(pidof -s containerd)/io" 2>/dev/null)
+  echo "${w:-0}"
+}
+try=1
+while :; do
+  ` + nerdctl + ` pull --quiet '` + image + `' >/dev/null 2>"$err" 9>&- &
+  pid=$!
+  last=$(written) idle=0 stalled=
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 1 9>&-
+    now=$(written)
+    if [ "$now" -lt "$last" ] || [ $((now - last)) -ge ` + strconv.Itoa(pullMinBytes) + ` ]; then
+      last=$now idle=0
+      continue
+    fi
+    idle=$((idle + 1))
+    if [ "$idle" -ge ` + strconv.Itoa(stall) + ` ]; then
+      stalled=1
+      kill -KILL "$pid" 2>/dev/null
+      break
+    fi
+  done
+  rc=0
+  wait "$pid" 2>/dev/null || rc=$?
+  if [ "$rc" = 0 ]; then
+    # A pull that sits in the guest's page cache is lost to a power cut or a
+    # killed VM, leaving an image whose files read back empty.
+    sync
+    exit
+  fi
+  if [ -z "$stalled" ]; then
+    cat "$err" >&2
+    exit "$rc"
+  fi
+  if [ "$try" -ge ` + strconv.Itoa(pullTries) + ` ]; then
+    echo "the image download stopped moving $try times" >&2
+    exit 1
+  fi
+  try=$((try + 1))
+done
+`
 }

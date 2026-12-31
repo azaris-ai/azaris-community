@@ -216,14 +216,13 @@ func (l Lima) HasImage(ctx context.Context, image string) (bool, error) {
 	return false, nil
 }
 
-// Pull fetches image (pinned by digest) into the VM's containerd.
+// Pull fetches image (pinned by digest) into the VM's containerd, starting
+// again when the download freezes (pullScript).
 func (l Lima) Pull(ctx context.Context, image string) error {
 	if !imageRe.MatchString(image) {
 		return fmt.Errorf("image %q is not pinned by digest", image)
 	}
-	// sync: a pull that sits in the guest's page cache is lost to a power
-	// cut or a killed VM, leaving an image whose files read back empty.
-	_, err := l.Root(ctx, nil, "/usr/local/bin/nerdctl pull --quiet '"+image+"' >/dev/null && sync")
+	_, err := l.Root(ctx, nil, pullScript(guestNerdctl, image, pullStall))
 	return err
 }
 
