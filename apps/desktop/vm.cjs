@@ -4,9 +4,11 @@
 // so the Mac needs none, and no folder of the Mac is shared with it.
 'use strict'
 const {execFile, spawn} = require('node:child_process')
-const {existsSync, mkdirSync, rmSync, writeFileSync} = require('node:fs')
+const {createHash} = require('node:crypto')
+const {createReadStream, existsSync, mkdirSync, rmSync, statSync, writeFileSync} = require('node:fs')
 const os = require('node:os')
 const {join} = require('node:path')
+const {pipeline} = require('node:stream/promises')
 const {promisify} = require('node:util')
 const exec = promisify(execFile)
 
@@ -14,6 +16,7 @@ const name = 'vm'
 // Ubuntu with Docker, as published for Colima. A new one only reaches new VMs.
 const image = 'https://github.com/abiosoft/colima-core/releases/download/v0.10.4/ubuntu-24.04-minimal-cloudimg-arm64-docker.raw.gz'
 const imageSHA256 = '1fc0354f4f99734ce3886628cc7af8b0437c1a1d391b126bd09cba0df35ee53f'
+const imageSize = 332354401
 // The workspace and its WhatsApp callback. Nothing else in the VM reaches the Mac.
 const forwarded = [3212, 3213]
 
@@ -23,9 +26,9 @@ const sizeFor = (memory, cpus) => ({memory:Math.max(4,Math.min(8,Math.floor(memo
 
 // JSON is YAML. The script runs at each boot, before anything needs the network:
 // the image has no resolver, and without one each sign-in waits two minutes.
-const template = ({memory, cpus}) => JSON.stringify({
+const template = ({memory, cpus, from = image}) => JSON.stringify({
   vmType:'vz', arch:'aarch64', cpus, memory:memory+'GiB', disk:'100GiB',
-  images:[{location:image, arch:'aarch64', digest:'sha256:'+imageSHA256}],
+  images:[{location:from, arch:'aarch64', digest:'sha256:'+imageSHA256}],
   mounts:[], containerd:{system:false, user:false},
   ssh:{loadDotSSHPubKeys:false, forwardAgent:false},
   // The agents' firewall looks these up to refuse the Mac (computer_guest_linux.go).
@@ -52,10 +55,35 @@ function bundledLima({packaged, resourcesPath, platform = process.platform, arch
   return exists(file) ? file : null
 }
 
+/** Gets url into file, going on from what is there. A connection that stops
+ *  sending is replaced: GitHub's do at times, and Lima's own download waits many
+ *  minutes for one and then starts over. watch is runtime.cjs' runWatched. */
+async function download(watch, {url, file, size, sha256, signal, report, failure, pause = 2000, slow = 10}) {
+  const got = () => existsSync(file) ? statSync(file).size : 0
+  for (let idle = 0; got() < size;) {
+    const before = got()
+    try {
+      await watch('/usr/bin/curl',['-q','--fail','--location','--connect-timeout','15','--speed-limit','50000','--speed-time',String(slow),
+        '--continue-at','-','--output',file,url],{env:{PATH:'/usr/bin:/bin'}},{signal,report,failure})
+      if (got() < size) throw Error(failure)
+    } catch (error) {
+      if (signal?.aborted) throw error
+      idle = got() > before ? 0 : idle+1
+      if (idle === 5) throw error
+      await new Promise(resolve => setTimeout(resolve,pause))
+    }
+  }
+  const hash = createHash('sha256')
+  await pipeline(createReadStream(file),hash)
+  if (hash.digest('hex') === sha256) return
+  rmSync(file)
+  throw Error(failure)
+}
+
 function createVM({limactl, home, run = exec}) {
-  // Lima keeps its download under HOME. Here it can go once the VM has its disk.
-  // The _ keeps Lima from taking the folder for a VM.
+  // Also Lima's HOME. The _ keeps Lima from taking the folder for a VM.
   const downloads = join(home,'_home')
+  const downloaded = join(downloads,'image.raw.gz')
   const env = {LIMA_HOME:home, HOME:downloads, PATH:'/usr/bin:/bin:/usr/sbin:/sbin'}
   for (const key of ['USER','LOGNAME','TMPDIR','LANG']) if (process.env[key]) env[key] = process.env[key]
   const options = {env, windowsHide:true}
@@ -80,17 +108,20 @@ function createVM({limactl, home, run = exec}) {
     mkdirSync(downloads,{recursive:true, mode:0o700})
     // One whose Mac lost power, or whose setup was canceled halfway.
     if (exists() && !['Running','Stopped'].includes(await status().catch(() => ''))) await lima(['stop','--force',name],60000).catch(() => {})
+    // One without a disk never ran, so nothing is in it.
+    if (exists() && !existsSync(join(home,name,'disk'))) await lima(['delete','--force',name],60000)
     const args = ['start','--tty=false','--timeout=5m']
     if (exists()) args.push(name)
     else {
+      await download(watch,{url:image, file:downloaded, size:imageSize, sha256:imageSHA256, signal, report, failure})
       const file = join(home,'template.yaml')
-      writeFileSync(file,template(sizeFor(os.totalmem(),os.cpus().length)))
+      writeFileSync(file,template({...sizeFor(os.totalmem(),os.cpus().length), from:downloaded}))
       args.push('--name='+name,file)
     }
     await watch(limactl,args,options,{signal, report, failure})
     // Returns once Docker answers.
     await watch(limactl,['shell','--workdir=/',name,'sudo','systemctl','start','docker'],options,{signal, failure})
-    rmSync(join(downloads,'Library/Caches/lima'),{recursive:true, force:true})
+    for (const done of [downloaded,join(downloads,'Library/Caches/lima')]) rmSync(done,{recursive:true, force:true})
   }
 
   /** Puts the files Docker builds from in the VM. They go when it restarts. */
@@ -118,4 +149,4 @@ function createVM({limactl, home, run = exec}) {
     stop:() => lima(['stop',name],90000)}
 }
 
-module.exports = {bundledLima, createVM, sizeFor, template, forwarded}
+module.exports = {bundledLima, createVM, download, sizeFor, template, forwarded}

@@ -1,10 +1,12 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
-const {mkdirSync, mkdtempSync, rmSync, writeFileSync} = require('node:fs')
+const {createHash, randomBytes} = require('node:crypto')
+const {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} = require('node:fs')
+const {createServer} = require('node:http')
 const {tmpdir} = require('node:os')
 const {join} = require('node:path')
-const {bundledLima, createVM, sizeFor, template} = require('../vm.cjs')
-const {checkDocker, chooseEngine, dockerAction, useVM} = require('../runtime.cjs')
+const {bundledLima, createVM, download, sizeFor, template} = require('../vm.cjs')
+const {checkDocker, chooseEngine, dockerAction, runWatched, useVM} = require('../runtime.cjs')
 
 test('only a Mac that can run the VM is offered it',() => {
   const mac = {packaged:true, resourcesPath:'/r', platform:'darwin', arch:'arm64', release:'25.3.0', exists:() => true}
@@ -68,4 +70,29 @@ test('stopping works in an app that was just opened, and gives the memory back',
   running = false
   await dockerAction(resources,'/x','live','stop')
   assert.deepEqual(did,[],'it has stopped already')
+})
+
+test('a download goes on where a dead connection left it, and a wrong file is not kept',{skip:!existsSync('/usr/bin/curl')},async t => {
+  const home = mkdtempSync(join(tmpdir(),'azaris-vm-'))
+  t.after(() => rmSync(home,{recursive:true}))
+  const body = randomBytes(300_000), from = []
+  // Each connection sends 100 KB and then nothing, without closing.
+  const server = createServer((request,response) => {
+    const start = Number(/bytes=(\d+)-/.exec(request.headers.range)?.[1] || 0)
+    from.push(start)
+    response.writeHead(start ? 206 : 200,{'content-length':body.length-start, ...(start && {'content-range':`bytes ${start}-${body.length-1}/${body.length}`})})
+    response.write(body.subarray(start,start+100_000))
+    if (start+100_000 >= body.length) response.end()
+  })
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve))
+  t.after(() => { server.closeAllConnections(); server.close() })
+  const file = join(home,'image')
+  const get = {url:`http://127.0.0.1:${server.address().port}/`, file, size:body.length, failure:'no', pause:1, slow:1}
+  const sha256 = createHash('sha256').update(body).digest('hex')
+  await download(runWatched,{...get,sha256})
+  assert.deepEqual(from,[0,100_000,200_000])
+  assert.deepEqual(readFileSync(file),body)
+  await assert.rejects(download(runWatched,{...get,sha256:'0'.repeat(64)}),/no/)
+  assert.equal(existsSync(file),false)
+  await assert.rejects(download(runWatched,{...get,sha256,url:'http://127.0.0.1:1/'}),/no/)
 })
