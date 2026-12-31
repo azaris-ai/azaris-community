@@ -118,6 +118,21 @@ button[data-state="running"] ~ .docker { visibility: hidden; }
 button[data-mode]:disabled ~ .docker { display: none; }
 
 footer { padding-top: 16px; font-size: 13px; color: var(--muted); }
+footer p { margin: 0; }
+
+.signup {
+  display: block;
+  width: 240px;
+  margin: 12px auto;
+  padding: 10px 0;
+  border: 1px solid #3a4150;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.signup:hover { background: var(--soft); text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }

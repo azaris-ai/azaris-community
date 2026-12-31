@@ -631,7 +631,7 @@ async function scenarioSigninHandoffMacOS(build) {
     assert.equal(partition, identity.official ? 'persist:azaris-web' : 'persist:community-cloud-beta')
     assert.equal(d.partitions.has(partition), false, 'Cloud partition must stay lazy before action')
 
-    assert.equal(d.clickPickerLink('Use Azaris Cloud (beta)').action, 'deny')
+    assert.equal(d.clickPickerLink('Sign in').action, 'deny')
     await flush()
 
     const win = d.cloudWindow()
