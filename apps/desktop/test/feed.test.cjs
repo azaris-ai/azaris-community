@@ -17,16 +17,18 @@ function fixture(t) {
   const root = mkdtempSync(join(tmpdir(),'azaris-feed-test-'))
   t.after(() => rmSync(root,{recursive:true,force:true}))
   const files = new Map([[FEED+latest,HOSTED]]), puts = []
-  let breakUpload
+  let breakUpload, stale = 0, old = 0, pauses = 0
   const feeds = createFeeds({
     storage:'https://storage.test', log:() => {},
-    request:async url => files.has(url) ? new Response(files.get(url)) : new Response('',{status:403}),
+    pause:async () => { pauses++ },
+    request:async url => url.endsWith(latest) && old-- > 0 ? new Response('version: 0.0.1\n') : files.has(url) ? new Response(files.get(url)) : new Response('',{status:403}),
     put:async (url,file,headers) => {
       const [,bucket,path] = /^https:\/\/storage\.test\/([^/]+)(\/.+)$/.exec(url)
       const body = readFileSync(file)
       assert.equal(headers['x-amz-content-sha256'],createHash('sha256').update(body).digest('hex'))
       const name = 'https://'+bucket+'.t3.tigrisfiles.io'+path
       puts.push(name)
+      if (name.endsWith(latest)) old = stale
       files.set(name,breakUpload?.(name) ? Buffer.from('half') : body)
     },
   })
@@ -43,7 +45,7 @@ function fixture(t) {
     writeFileSync(join(dir,'latest-mac.yml'),manifestText({version,files:entries}))
     return {updates:dir, commit:COMMIT, dmgs:entries.map(({url}) => join(dir,url.replace('zip','dmg')))}
   }
-  return {feeds, files, puts, build, failOn:check => { breakUpload = check }}
+  return {feeds, files, puts, build, failOn:check => { breakUpload = check }, serveOld:times => { stale = times; old = pauses = 0 }, pauses:() => pauses}
 }
 const live = (s, feed) => parse(String(s.files.get(feed+latest))).version
 
@@ -63,6 +65,16 @@ test('a nightly goes out with its manifest last, and leaves the regular feed alo
   assert.equal(s.files.get(FEED+latest),HOSTED)
   const {version,commit} = await s.feeds.find()
   assert.deepEqual({version,commit},{version:'0.8.7',commit:COMMIT})
+})
+
+test('a publish waits while the feed still serves the old manifest, but not forever', async t => {
+  const s = fixture(t)
+  s.serveOld(3)
+  await s.feeds.publishNightly(s.build('0.8.7'))
+  assert.equal(s.pauses(),3)
+  s.serveOld(Infinity)
+  await assert.rejects(s.feeds.publishNightly(s.build('0.8.8')),/after two minutes/)
+  assert.equal(s.pauses(),24)
 })
 
 test('a nightly can run again, but never replaces a published file or a newer version', async t => {

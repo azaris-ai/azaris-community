@@ -140,6 +140,7 @@ GitHub Actions can do all of the above for Macs. **Nightly** builds, signs, nota
 
 - **Versions.** A nightly takes `major.minor` from `apps/desktop/package.json` and the run number as its patch, for example `0.8.37`. Regular versions therefore skip numbers. To start a new series, raise `major.minor` in a pull request. Don’t rename or recreate `nightly.yml`, because the run number would start again at 1.
 - **Timing.** Building starts right after the merge, next to Community checks. Nothing is published unless those pass. Merges during a build share the next one. Changes to documentation alone don’t start one.
+- **No Mac free.** When GitHub has no Mac for a build or for the checks, **Retry without a Mac** runs that part again, up to twice. A build or check that ran and failed is not repeated.
 - **Releasing.** Run **Release** from the Actions page. It settles the version, shows it with its commit, and waits for a maintainer’s approval. Start with a small share of Macs, then run it again with the same version and a higher one.
 - **Stopping.** Set `NIGHTLY_RELEASES` to `false` to stop nightlies. To stop a regular release, put back the previous `latest-mac.yml`, which the run’s log shows. Macs that already updated need a higher version.
 - **First regular release.** The regular feed still has the hosted Azaris Desktop app. Releasing replaces it for every customer, so the run refuses unless that box is ticked. Finish the review above first, including the upgrade rehearsal.

@@ -57,7 +57,8 @@ function curlPut(url, file, headers) {
   if (status !== 0) throw Error('Upload failed: '+(stderr ?? '').trim().slice(0,300))
 }
 
-function createFeeds({request = fetch, put = curlPut, storage = 'https://fly.storage.tigris.dev', log = console.log} = {}) {
+function createFeeds({request = fetch, put = curlPut, storage = 'https://fly.storage.tigris.dev', log = console.log,
+  pause = ms => new Promise(done => setTimeout(done,ms))} = {}) {
   const read = async url => {
     const response = await request(url,{headers:{'Cache-Control':'no-cache'}})
     // The storage answers 403 for a file that isn't there.
@@ -92,7 +93,11 @@ function createFeeds({request = fetch, put = curlPut, storage = 'https://fly.sto
     const file = join(scratch,MANIFEST)
     writeFileSync(file,body)
     await upload(feed+'/'+MANIFEST,file,MINUTE)
-    if (await text(feed+'/'+MANIFEST) !== body) throw Error('The feed does not show the new manifest yet. Check it by hand')
+    // Copies of the old one may be served for the minute they are kept.
+    for (let left = 24; await text(feed+'/'+MANIFEST).catch(() => null) !== body; left--) {
+      if (!left) throw Error('The feed does not show the new manifest after two minutes. Check it by hand')
+      await pause(5000)
+    }
   }
   async function scratched(work) {
     const dir = mkdtempSync(join(tmpdir(),'azaris-feed-'))
