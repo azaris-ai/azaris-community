@@ -12,15 +12,25 @@ import { PlaceSwitch } from '@/app/_components/shell2/place-switch'
 import { NightlyPill } from './NightlyPill'
 import { UpdatePill } from './UpdatePill'
 
+const CloudUpgrade = lazy(() => import('../screens/cloud/CloudUpgrade'))
 const Feedback = lazy(() => import('./Feedback'))
 
 /** In the desktop app, the menu of servers: this computer and Azaris Cloud. In
- * a browser, and in the desktop app's offline demo, the menu of workspaces. */
+ * a browser, and in the desktop app's offline demo, the menu of workspaces.
+ * Someone new to Cloud sees what it is and costs before it opens. */
 function Workspace({ compact }: { compact?: boolean }) {
   const mode = useStore(s => s.mode), onDevice = useStore(s => s.onDevice)
+  const [upgrade, setUpgrade] = useState(false)
+  async function toCloud() {
+    // An app that can't say opens Cloud itself, and asks first.
+    if (await desktop()?.cloud?.known().catch(() => true) === false) setUpgrade(true)
+    else window.open(cloudDesktopPath('app'), '_blank', 'noopener,noreferrer')
+  }
   if (isElectronDesktop() && workspaceId({ mode, onDevice }) === 'live') {
-    return <PlaceSwitch current="computer" compact={compact}
-      onSwitch={() => window.open(cloudDesktopPath('app'), '_blank', 'noopener,noreferrer')}/>
+    return <>
+      <PlaceSwitch current="computer" compact={compact} onSwitch={() => void toCloud()}/>
+      {upgrade && <Suspense><CloudUpgrade onClose={() => setUpgrade(false)}/></Suspense>}
+    </>
   }
   return <WorkspaceSwitcher mode={mode} onDevice={onDevice} compact={compact}/>
 }

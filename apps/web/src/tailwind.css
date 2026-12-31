@@ -6,6 +6,7 @@
 @source "./host";
 @source "./frame";
 @source "./screens/channels";
+@source "./screens/cloud";
 @source "./screens/conversation";
 @source "./screens/documents";
 @source "./screens/files";

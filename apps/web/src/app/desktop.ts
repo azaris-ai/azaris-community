@@ -13,6 +13,9 @@ export interface UpdateChannel { version: string; nightly: boolean }
  * `connecting`: it's on, but the app isn't connected to this workspace now. */
 export interface MacOff { off: true; reason?: 'restart' | 'connecting' }
 
+/** What Azaris Cloud costs today, such as $97 a month. */
+export interface CloudOffer { price: string; period: 'month' | 'year'; trialDays: number | null }
+
 export interface Desktop {
   updates: {
     get(): Promise<DesktopUpdate>
@@ -24,6 +27,14 @@ export interface Desktop {
     onChannel?(callback: (channel: UpdateChannel | null) => void): () => void
     /** Turning it on asks in a native dialog. Answers with what is so afterwards. */
     setNightly?(on: boolean): Promise<UpdateChannel | null>
+  }
+  /** Azaris Cloud, in this window. An older app has none of it. */
+  cloud?: {
+    /** Whether the owner is signed in there, or on the way. */
+    known(): Promise<boolean>
+    /** Read from azaris.ai now. Null when it can't be. */
+    offer(): Promise<CloudOffer | null>
+    open(intent: 'signin' | 'signup'): Promise<void>
   }
   /** Opens this workspace in the default browser, signed in. An older app has no such button. */
   openInBrowser?(): Promise<void>

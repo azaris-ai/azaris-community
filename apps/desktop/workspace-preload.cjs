@@ -1,6 +1,7 @@
 // The few things a local workspace page may ask of the app: show a
 // notification, put a count on the Dock icon, restart into an update, choose
-// regular or nightly updates, open this workspace in the browser and, on a Mac, show what its agents may use there.
+// regular or nightly updates, open this workspace in the browser, open
+// Azaris Cloud and read its price, and, on a Mac, show what its agents may use there.
 // Anything that gives them more is asked in a dialog of the app's. It exists only on the workspace's own address,
 // in its top frame, and main checks every call again (workspace-bridge.cjs).
 const {contextBridge, ipcRenderer} = require('electron')
@@ -23,6 +24,11 @@ if (base && globalThis.location?.origin === base) {
       channel:() => ipcRenderer.invoke('workspace:channel'),
       onChannel:listen('workspace:channel-changed'),
       setNightly:on => ipcRenderer.invoke('workspace:nightly',on),
+    },
+    cloud:{
+      known:() => ipcRenderer.invoke('workspace:cloud','known'),
+      offer:() => ipcRenderer.invoke('workspace:cloud','offer'),
+      open:intent => ipcRenderer.invoke('workspace:cloud','open',intent),
     },
     openInBrowser:() => ipcRenderer.invoke('workspace:browser'),
     notifications:{

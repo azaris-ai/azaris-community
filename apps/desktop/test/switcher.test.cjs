@@ -33,7 +33,7 @@ function harness(startReplay = () => assert.fail('unexpected Replay start'),{isP
   const {natives,views:windows,BaseWindow,View} = fakeWindows()
   const handlers = new Map()
   const external = []
-  const shown = [], badges = [], permissions = new Map()
+  const shown = [], badges = [], permissions = new Map(), requests = [], cookies = []
   const cloud = {asked:[],discard:0, origins:[], opened:[],links:[],clears:0,disposals:0,confirmations:[],choice:0}
   let menu
   const cloudModule = {createCloud: ({origin,opened,kept,createPage,present,navigated,systemPreferences}) => {
@@ -104,7 +104,8 @@ function harness(startReplay = () => assert.fail('unexpected Replay start'),{isP
     ipcMain:{handle:(key,fn)=>handlers.set(key,fn),on(){},removeHandler:key=>handlers.delete(key)},
     shell:{openExternal:async url=>external.push(url)},
     protocol:{registerSchemesAsPrivileged:schemes=>assert.equal(schemes.length,1)},
-    session:{fromPartition:name=>({fetch:()=>assert.fail('unexpected request'),setPermissionRequestHandler:fn=>permissions.set(name,{...permissions.get(name),request:fn}),setPermissionCheckHandler:fn=>permissions.set(name,{...permissions.get(name),check:fn}),protocol:{isProtocolHandled:()=>false,handle(){}}})},
+    net:{fetch:async (url,options)=>{ requests.push([url,options.credentials]); return {ok:true,json:async()=>({plans:[{plan:'standard',price:'$97/mo'}],trial_days:3})} }},
+    session:{fromPartition:name=>({cookies:{get:async()=>cookies.map(name=>({name}))},fetch:()=>assert.fail('unexpected request'),setPermissionRequestHandler:fn=>permissions.set(name,{...permissions.get(name),request:fn}),setPermissionCheckHandler:fn=>permissions.set(name,{...permissions.get(name),check:fn}),protocol:{isProtocolHandled:()=>false,handle(){}}})},
     screen:{name:'screen',getAllDisplays:()=>displays}, systemPreferences:{name:'systemPreferences',getMediaAccessStatus:kind=>microphone[kind],askForMediaAccess:async kind=>{ microphone.asked = kind; return true }},
     Menu:{buildFromTemplate:t=>t,setApplicationMenu:t=>{menu=t}},
   }
@@ -131,8 +132,8 @@ function harness(startReplay = () => assert.fail('unexpected Replay start'),{isP
   }
   // Every item in the menu bar, by its label.
   const item = label => menu.flatMap(entry=>entry.submenu ?? []).find(entry=>entry.label === label)
-  const call = (win,name,value,frame = win.webContents.mainFrame) => handlers.get('workspace:'+name)({sender:win.webContents,senderFrame:frame},value)
-  return {stopService:() => { service = false },moveTo:to => { port = to },windows,natives,quit,external,started,open,check,cloud,app:electron.app,menu,getMenu:()=>menu,handlers,Window,item,call,shown,badges,permissions,microphone}
+  const call = (win,name,value,frame = win.webContents.mainFrame,...rest) => handlers.get('workspace:'+name)({sender:win.webContents,senderFrame:frame},value,...rest)
+  return {stopService:() => { service = false },moveTo:to => { port = to },windows,natives,quit,external,started,open,check,cloud,app:electron.app,menu,getMenu:()=>menu,handlers,Window,item,call,shown,badges,permissions,microphone,requests,cookies}
 }
 
 test('workspace popup only focuses the trusted chooser, including after close or reload',async () => {
@@ -984,4 +985,27 @@ test('the welcome screen gives way to Cloud and comes back when Cloud is gone',a
   assert.deepEqual([picker.visible,win.visible,natives.length],[false,true,1])
   win.end()
   assert.equal(picker.visible,true)
+})
+
+test('the upgrade screen can read the price and open Cloud, and only for someone new to it',async () => {
+  const {windows,open,cloud,call,requests,cookies} = harness(undefined,production)
+  await open(windows[0],'live')
+  const live = windows[1], ask = (name,arg) => call(live,'cloud',name,undefined,arg)
+  assert.equal(await ask('known'),false)
+  assert.deepEqual(cloud.origins,[]) // Looking starts no Cloud session.
+  assert.deepEqual({...await ask('offer')},{price:'$97',period:'month',trialDays:3})
+  assert.deepEqual(requests,[['https://azaris.ai/api/stripe/plans','omit']])
+  for (const intent of [undefined,'app','import','settings','upgrade','https://example.org']) await ask('open',intent)
+  assert.equal(await ask('other'),null)
+  assert.deepEqual(cloud.opened,[])
+  // The screen said what Cloud is, so there is no second question.
+  await ask('open','signup')
+  assert.deepEqual([cloud.opened,cloud.confirmations.length],[['signup'],0])
+  assert.equal(await ask('known'),false) // Only looked at the sign-up page.
+  cloud.busy = true // Signing in in the browser, or paying.
+  assert.equal(await ask('known'),true)
+  cloud.busy = false
+  cookies.push('sb-abc-auth-token')
+  assert.equal(await ask('known'),true)
+  assert.throws(() => call(live,'cloud','open',{url:'https://example.org/'},'signup'),/Invalid workspace request/)
 })

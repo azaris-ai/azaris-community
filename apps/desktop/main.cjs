@@ -27,6 +27,7 @@ const {closePage, hurryAll, askToDiscard} = require(join(__dirname,'page-closing
 const {createBridge, permissionAllowed, macConnecting} = require(join(__dirname,'workspace-bridge.cjs'))
 const {createMacAccess, createLocalAccess} = require(join(__dirname,'mac-access.cjs'))
 const {createCloudBridge, channels} = require(join(__dirname,'cloud-bridge.cjs'))
+const {readOffer, signedInWith} = require(join(__dirname,'cloud-offer.cjs'))
 const {createNotifier} = require(join(__dirname,'cloud-notifications.cjs'))
 const {microphoneAllowed} = require(join(__dirname,'cloud-policy.cjs'))
 
@@ -182,9 +183,10 @@ function windowsChanged(role, event) {
   if (event === 'opened') updater?.workspaceOpened('cloud')
 }
 
+const cloudPartition = target.beta ? identity.partitions.beta : identity.partitions.production
 let askingAboutCloud = false
 let updateNote // held, or its click stops working
-async function openCloud(intent, source) {
+async function openCloud(intent, source, agreed = false) {
   if (![...cloudIntents,'settings'].includes(intent) || quitting || askingAboutCloud) return
   try {
     if (intent === 'import' && !target.importProfiles) {
@@ -199,7 +201,7 @@ async function openCloud(intent, source) {
     // A local workspace runs a separate server, so its request starts a Cloud
     // session only after the owner agreed, once. After that they are just
     // switching: the request names a page of Cloud and carries nothing.
-    if (source && (intent === 'import' || !cloud?.inApp() && !openedCloudBefore)) {
+    if (source && !agreed && (intent === 'import' || !cloud?.inApp() && !openedCloudBefore)) {
       askingAboutCloud = true
       const {response} = await dialog.showMessageBox(source.window,{
         type:'question', message:'Open '+cloudName+'?',
@@ -218,6 +220,24 @@ async function openCloud(intent, source) {
   } catch {
     dialog.showErrorBox('Could not open Cloud','Check your connection and try opening Cloud again.')
   } finally { askingAboutCloud = false }
+}
+
+// Whether the owner already works in Cloud, or is in the middle of signing in or
+// paying. Then the menu of servers goes straight there. Anyone else sees what
+// Cloud is first. Without a Cloud session on this computer, none is made to look.
+async function knowsCloud() {
+  if (usesCloud() || cloud?.inApp() || cloud?.busy()) return true
+  if (!openedCloudBefore) return false
+  try { return signedInWith(await session.fromPartition(cloudPartition).cookies.get({url:target.origin})) } catch { return true }
+}
+
+// azarisDesktop.cloud on a workspace's page (workspace-bridge.cjs). Its upgrade
+// screen says what Cloud is, so opening Cloud from there isn't asked about again.
+function cloudForPage(win, name, intent) {
+  if (win.role !== 'workspace') return null // The offline demo stays offline.
+  if (name === 'known') return knowsCloud()
+  if (name === 'offer') return readOffer((url,options) => net.fetch(url,options),target.origin)
+  if (['signin','signup'].includes(intent)) return openCloud(intent,win,true)
 }
 
 async function clearCloud() {
@@ -315,7 +335,7 @@ async function launch() {
 
 const used = partition => existsSync(join(app.getPath('userData'),'Partitions',partition.replace('persist:','')))
 // As the app opened. Cloud's session starts only after the owner agreed.
-let openedCloudBefore = leftInCloud(app.getPath('userData')) || used(target.beta ? identity.partitions.beta : identity.partitions.production)
+let openedCloudBefore = leftInCloud(app.getPath('userData')) || used(cloudPartition)
 // Whoever last left the app in Cloud, and whoever has only ever used Cloud: the
 // hosted app this one replaced left its session here, or their agents use this Mac.
 const startsInCloud = () => leftInCloud(app.getPath('userData')) ||
@@ -836,7 +856,7 @@ function labelApp() {
 
 function setup() {
   localBridge = createBridge({app:dock('local'), ipcMain, Notification, show:bringUp, update:() => updater?.state(), install:() => updater?.install(),
-    channel:() => updater?.channel() ?? null, chooseNightly:on => updater?.chooseNightly(on), browser:openInBrowser, mac:macForPage})
+    channel:() => updater?.channel() ?? null, chooseNightly:on => updater?.chooseNightly(on), browser:openInBrowser, mac:macForPage, cloud:cloudForPage})
   for (const [channel,handler] of Object.entries({
     check:async mode => {
       if (work) return progress()
