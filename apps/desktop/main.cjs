@@ -14,7 +14,8 @@ if (identity.official) {
     process.exit(1)
   }
 }
-const {modes, origin, ports, pickerTarget, navigation, locate, findRunning, versionOf, newer, entrance, signInCode, startReplay, dockerAction, computerMissing, sourceDiffers, startMemory} = require('./runtime.cjs')
+const {modes, origin, ports, pickerTarget, navigation, locate, findRunning, versionOf, newer, entrance, signInCode, startReplay, useVM, dockerAction, computerMissing, sourceDiffers, startMemory} = require('./runtime.cjs')
+const {bundledLima, createVM} = require(join(__dirname,'vm.cjs'))
 const {createUpdater, updateView} = require(join(__dirname,'updater.cjs'))
 const {cloudTarget} = require(join(__dirname,'cloud-target.cjs'))
 const {createWindows} = require(join(__dirname,'app-window.cjs'))
@@ -40,8 +41,16 @@ registerScheme(protocol)
 // arguments, environment or an editable user file.
 const target = cloudTarget({isPackaged:app.isPackaged, loadPackage})
 const cloudName = 'Azaris Cloud'+(target.beta ? ' beta' : '')
-// Display only: the picker drops its Beta label. It never learns a Cloud host.
-const pickerURL = pageURL('picker',target.beta ? undefined : {cloud:target.name})
+// Docker for a Mac without it (vm.cjs). A workspace that ran here before keeps
+// the Docker it is in.
+const lima = bundledLima({packaged:app.isPackaged, resourcesPath:process.resourcesPath})
+const vm = lima && createVM({limactl:lima, home:join(app.getPath('userData'),'vm')})
+const usedBefore = existsSync(join(app.getPath('userData'),'Partitions/community-live'))
+if (vm?.exists()) useVM(vm)
+const bringsDocker = Boolean(vm && (vm.exists() || !usedBefore))
+// Display only: the picker drops its Beta label, and the mention of Docker when
+// the app brings its own. It never learns a Cloud host.
+const pickerURL = pageURL('picker',{...(!target.beta && {cloud:target.name}), ...(bringsDocker && {docker:'included'})})
 const backLabel = 'Use Azaris on This Computer'
 const cloudIntents = ['app','signin','signup','upgrade','import']
 // The picker names an action, not an address.
@@ -556,13 +565,17 @@ async function enter(win, mode, port) {
   await win.loadURL(url).catch(err => { if (err?.code !== 'ERR_ABORTED') throw err })
 }
 
+// Unlike Docker Desktop, the VM doesn't start with the Mac, so after a restart
+// the welcome screen offers to start the workspace, not to set one up.
+const setUpInVM = () => usedBefore && Boolean(vm?.exists())
+
 // What Docker is busy with, for the welcome screen. It can take many minutes.
 let work
 async function docker(kind, mode, action) {
   const stop = new AbortController()
   const now = work = {kind, began:Date.now(), heard:Date.now(), steps:0, building:true, stop}
   try {
-    return await dockerAction(resources,stateDir,mode,action,{signal:stop.signal,
+    return await dockerAction(resources,stateDir,mode,action,{signal:stop.signal, vm, usedBefore,
       report:({building,steps}) => Object.assign(now,{building,steps,heard:Date.now()})})
   } finally { work = undefined }
 }
@@ -617,7 +630,7 @@ async function openMode(mode) {
           buttons:['Set up '+label[mode],'Cancel'], defaultId:0, cancelId:1,
         })
         if (response !== 0) return {}
-        const started = await docker(windows.find('workspace',mode) ? 'start' : 'setup',mode,'start')
+        const started = await docker(windows.find('workspace',mode) || setUpInVM() ? 'start' : 'setup',mode,'start')
         computer = started?.computer !== false
         service = await locate(mode)
         if (!service) throw Error('The workspace is still starting. Try again shortly.')
@@ -828,7 +841,7 @@ function setup() {
       if (work) return progress()
       // Only an instance we started can be reused as the bundled demo.
       if (mode === 'replay') return replay && await replay.ready ? 'running' : 'included'
-      try { return await locate(mode) ? 'running' : windows.find('workspace',mode) ? 'stopped' : 'setup' } catch (err) {
+      try { return await locate(mode) ? 'running' : windows.find('workspace',mode) || mode === 'live' && setUpInVM() ? 'stopped' : 'setup' } catch (err) {
         if (err.code === 'SILENT') return 'waiting'
         throw err
       }

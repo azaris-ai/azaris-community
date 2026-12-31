@@ -5,7 +5,17 @@ const {existsSync, readFileSync} = require('node:fs')
 const http = require('node:http')
 const net = require('node:net')
 const {compareVersions, parseVersion} = require('./versions.cjs')
-const exec = promisify(execFile)
+const execute = promisify(execFile)
+
+// The VM with Docker that the app brings (vm.cjs), once Azaris runs in it. Every
+// docker command below then goes there. Null while the owner's own Docker is used.
+let builtIn = null
+const useVM = vm => { builtIn = vm }
+const place = (cmd, args, options) => builtIn && cmd === 'docker' ? builtIn.command(args,options) : {cmd,args,options}
+const exec = (cmd, args, options) => {
+  const at = place(cmd,args,options)
+  return execute(at.cmd,at.args,at.options)
+}
 
 const modes = ['local', 'live', 'replay']
 const ports = {local:3211, live:3212, replay:3214}
@@ -116,7 +126,7 @@ async function entrance(mode, port, hello, stateDir, run = exec) {
 }
 
 /** A code that signs in once, or null. */
-async function signInCode(mode, port, stateDir, run = exec) {
+async function signInCode(mode, port, stateDir, run = mode === 'local' ? execute : exec) {
   const options = {env:dockerEnv(process.env,stateDir), windowsHide:true, timeout:20000}
   // Local publishes its port from another container.
   const where = mode === 'local'
@@ -241,7 +251,8 @@ const silence = 15*60_000 // without a word from Docker, it is stuck
 function runWatched(cmd, args, options, {report = () => {}, signal, failure, stalled = failure, limit = silence} = {}) {
   return new Promise((resolve,reject) => {
     if (signal?.aborted) return reject(canceled())
-    const child = spawn(cmd,args,{...options,stdio:['ignore','pipe','pipe']})
+    const at = place(cmd,args,options)
+    const child = spawn(at.cmd,at.args,{...at.options,stdio:['ignore','pipe','pipe']})
     const steps = new Set()
     let stuck = false, timer
     const heard = () => {
@@ -276,12 +287,33 @@ function runWatched(cmd, args, options, {report = () => {}, signal, failure, sta
   })
 }
 
+// Where a workspace that doesn't run yet should live. Whoever has a working
+// Docker keeps using it. usedBefore: a workspace ran on this computer, so its
+// chats are in the Docker it ran in, and an empty one must not take its place.
+async function chooseEngine(vm, usedBefore, options, check = checkDocker) {
+  if (builtIn || !vm) return
+  if (vm.exists()) return useVM(vm)
+  if (usedBefore) return
+  try { await check('live',options) } catch { useVM(vm) }
+}
+
 // Starts or stops a workspace, or brings a running one up to this version.
 // Resolves to {computer}: whether the agents' computer came up with it.
-async function dockerAction(resources, stateDir, mode, action, {report, signal} = {}) {
+async function dockerAction(resources, stateDir, mode, action, {report, signal, vm, usedBefore} = {}) {
   if (!['local','live'].includes(mode) || !['start','stop','update'].includes(action) || action === 'update' && mode !== 'live') throw Error('Unknown action')
   const options = {cwd:join(resources,'runtime'), env:{...dockerEnv(process.env,stateDir),BUILDKIT_PROGRESS:'plain'}, windowsHide:true}
-  await checkDocker(action !== 'stop' && mode,options)
+  if (mode === 'live' && action === 'start') await chooseEngine(vm,usedBefore,options)
+  const own = mode === 'live' ? builtIn : null
+  if (own && action === 'stop') {
+    if (!await own.running()) return
+    await own.bring(options.cwd,oursFrom(resources))
+  } else if (own) {
+    // Before the VM takes the port, or its own forward looks like another program.
+    if (!await own.running()) await checkCallbackPort()
+    report?.({building:true,steps:0})
+    await own.start(runWatched,{signal,report:() => report?.({building:true,steps:0})})
+    await own.bring(options.cwd,oursFrom(resources))
+  } else await checkDocker(action !== 'stop' && mode,options,execute)
   // Use fixed arguments and bundled files only. Never relay command output to the UI.
   const local = mode === 'local'
   let cmd = 'docker'
@@ -307,15 +339,18 @@ async function dockerAction(resources, stateDir, mode, action, {report, signal} 
       tell(0)
       return runWatched(cmd,[...args,...rest],options,{signal:building ? signal : undefined, report:tell, ...(building && {stalled}),
         failure:building ? 'Docker couldn’t finish the setup. Check your internet connection and free disk space, then try again.'
-          : 'Azaris downloaded but didn’t start. Restart Docker Desktop, check that your disk has free space, then try again.'})
+          : own ? 'Azaris downloaded but didn’t start. Check that your disk has free space, then try again.'
+            : 'Azaris downloaded but didn’t start. Restart Docker Desktop, check that your disk has free space, then try again.'})
     }
     const started = await startLive(compose,action === 'update' && await runs('computer',options))
     await answering('live')
     return started
   }
   await runWatched(cmd,args,options,{...(local && {limit:2*60*60_000}),
-    failure:action === 'stop' ? 'Docker couldn’t stop Azaris. Check that Docker Desktop is running, then try again.'
+    failure:action === 'stop' ? own ? 'Azaris couldn’t be stopped. Try again.' : 'Docker couldn’t stop Azaris. Check that Docker Desktop is running, then try again.'
       : 'Docker couldn’t finish the setup. Check your internet connection and free disk space, then try again.'})
+  // Gives the Mac its memory back. The workspace has stopped by now.
+  if (own) await own.stop()
 }
 
 // Build first: a workspace that is running stays up if that fails. Without
@@ -374,6 +409,7 @@ async function startMemory(resources, stateDir, {signal, run = exec, watch = run
   const ours = oursFrom(resources)
   if (!ours || await sourceOf('live',stateDir,run) !== ours || await sourceOf('memory',stateDir,run) === ours) return false
   const options = {cwd:join(resources,'runtime'), env:{...dockerEnv(process.env,stateDir),BUILDKIT_PROGRESS:'plain'}, windowsHide:true}
+  await builtIn?.bring(options.cwd,ours)
   const compose = (args,rest) => watch('docker',['compose','-f','compose.live.yaml',...args],options,{failure:'Memory couldn’t be set up.',...rest})
   await compose(['build','memory'],{signal})
   if (signal?.aborted) throw canceled()
@@ -381,4 +417,4 @@ async function startMemory(resources, stateDir, {signal, run = exec, watch = run
   return true
 }
 
-module.exports = {modes, origin, ports, pickerTarget, navigation, identify, locate, findRunning, answering, versionOf, newer, entrance, signInCode, startReplay, startLive, dockerEnv, checkDocker, checkCallbackPort, runWatched, computerMissing, sourceLabel, sourceDiffers, startMemory, dockerAction}
+module.exports = {useVM, chooseEngine, modes, origin, ports, pickerTarget, navigation, identify, locate, findRunning, answering, versionOf, newer, entrance, signInCode, startReplay, startLive, dockerEnv, checkDocker, checkCallbackPort, runWatched, computerMissing, sourceLabel, sourceDiffers, startMemory, dockerAction}

@@ -76,13 +76,14 @@ npm packages bundled by Vite from `apps/web/package-lock.json`. Tree-shaking can
 
 ## 2. Downloaded separately
 
-Not in the installer or this repo. Docker, Ollama or the browser fetch these on the user's machine, under their own terms, when someone builds or runs Local or Live. Azaris LLC publishes the Hermes image for Live. The others come from their own publishers. The Commons Clause applies to none of them.
+Not in the installer or this repo. The desktop app, Docker, Ollama or the browser fetch these on the user's machine, under their own terms, when someone builds or runs Local or Live. Azaris LLC publishes the Hermes image for Live. The others come from their own publishers. The Commons Clause applies to none of them.
 
 | Component | Kind | Pinned as | Used for | License evidence | Defined in |
 | --- | --- | --- | --- | --- | --- |
 | numpy==2.5.4 | Python package | sha256 per file | Runs the memory's search model, inside the memory image | [BSD 3-Clause and bundled terms](https://github.com/numpy/numpy/blob/main/LICENSE.txt) | `services/memory/requirements.txt` |
 | onnxruntime==1.31.0 | Python package | sha256 per file | Runs the memory's search model, inside the memory image | [MIT](https://github.com/microsoft/onnxruntime/blob/main/LICENSE) | `services/memory/requirements.txt` |
 | tokenizers==0.23.3 | Python package | sha256 per file | Runs the memory's search model, inside the memory image | [Apache 2.0](https://github.com/huggingface/tokenizers/blob/main/LICENSE) | `services/memory/requirements.txt` |
+| abiosoft/colima-core@v0.10.4 | VM disk image | release v0.10.4, sha256 1fc0354f4f99… | The desktop app's Linux VM on a Mac without Docker: Ubuntu 24.04 with Docker Engine, Compose and Buildx | [Build scripts MIT](https://github.com/abiosoft/colima-core/blob/main/LICENSE); [Ubuntu packages under their own licenses](https://ubuntu.com/legal/intellectual-property-policy); [Docker Engine Apache 2.0](https://github.com/moby/moby/blob/master/LICENSE) | `apps/desktop/vm.cjs` |
 | alpine/socat:1.8.0.3 | container image | sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e | Local workspace loopback and Ollama forwarders | [GPL-2.0 with an OpenSSL exception](http://www.dest-unreach.org/socat/doc/README) | `compose.local-mac.yaml`, `compose.local.yaml` |
 | ghcr.io/astral-sh/uv:0.9.24 | container image | sha256:816fdce3387ed2142e37d2e56e1b1b97ccc1ea87731ba199dc8a25c04e4997c5 | Honcho dependency installer | [uv licenses](https://github.com/astral-sh/uv/tree/0.9.24) | `scripts/local-memory.sh` |
 | ghcr.io/azaris-ai/hermes:v1.1.1-community.2 | container image | sha256:8b194dfbab5727154902f90326091f580562be9356ea1852f2555ab109458c63 | Published by Azaris LLC. Base of the Live images: Hermes agent runtime v1.1.1 and its Python environment, with Azaris' changes | [MIT](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/LICENSE), with a notice on Google sign-in for forks. [Sources of the GPL and LGPL parts](docs/hermes-image.md) | `Dockerfile.live` |

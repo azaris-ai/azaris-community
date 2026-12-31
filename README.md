@@ -32,9 +32,9 @@ The first start downloads what it needs and takes a few minutes. [More about the
 
 ## 2. Set up your own agents
 
-You need Docker with at least 4 GB of memory and several GB of free disk space.
+You need several GB of free disk space. Everywhere but in the Mac app for Apple silicon, you also need Docker with at least 4 GB of memory.
 
-**On a Mac with Apple silicon,** [download Azaris](https://github.com/azaris-ai/azaris-community/releases/latest), open the file and drag Azaris to **Applications**. It replaces an Azaris app you already have, and still opens Azaris Cloud.
+**On a Mac with Apple silicon,** [download Azaris](https://github.com/azaris-ai/azaris-community/releases/latest), open the file and drag Azaris to **Applications**. It replaces an Azaris app you already have, and still opens Azaris Cloud. You don’t need Docker: [the app brings it](docs/desktop.md#docker-on-a-mac).
 
 **On an Intel Mac or Linux (x86_64),** the same download page has an installer. Both are new and not widely tested yet, so please tell us if something doesn’t work. On Linux, allow the AppImage to run in its file permissions, then open it.
 
@@ -106,7 +106,7 @@ The [workspace guide](docs/workspace.md) covers every screen.
 
 - **Stop:** closing the app leaves your agents working. Choose **Azaris → Stop Azaris on This Computer…** to stop them. For a workspace started with `make live`, run `make stop`. Your data stays either way.
 - **Update:** quit the app, get the latest source with `git pull`, then run `make desktop` again. It offers to update your workspace and keeps your data.
-- **Back up:** your data is in Docker volumes. Uninstalling Docker or deleting its volumes erases it. [What to back up](docs/hermes.md#back-up-upgrade-and-go-back)
+- **Back up:** your data is in Docker volumes, or in [one folder](docs/desktop.md#docker-on-a-mac) if the Mac app brought Docker. Uninstalling Docker or deleting its volumes erases it. [What to back up](docs/hermes.md#back-up-upgrade-and-go-back)
 
 ## Stay safe
 

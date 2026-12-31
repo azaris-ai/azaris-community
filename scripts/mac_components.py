@@ -76,6 +76,9 @@ LICENSED = re.compile(r"SPDX-License-Identifier:|\blicen[cs]ed under\b|\((?:the 
                       r"\b(?:MIT|BSD|Apache|ISC|MPL|A?L?GPL)(?:[- ][\d.]+)? licen[cs]e\b", re.I)
 PIN = {key: re.compile(r"\bLIMA_" + key + r"""\s*=\s*['"]([^'"]+)['"]""") for key in ("VERSION", "SHA256")}
 LIMA_URL = "https://github.com/lima-vm/lima/releases/download/"
+# Runs the Lima pinned above. Its disk image is reviewed with the other downloads (third_party.py).
+VM = DESKTOP + "vm.cjs"
+VM_IMAGE_URL = "https://github.com/abiosoft/colima-core/releases/download/"
 TEXT = (".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs", ".swift", ".go", ".h", ".m", ".mm", ".c", ".cc", ".cpp", ".py", ".sh", ".css", ".html")
 
 
@@ -423,11 +426,11 @@ def pinned_programs(root: Path, files: list[str]) -> tuple[dict | None, list[str
     for rel, text in build_scripts(root, files).items():
         for url in re.findall(r"""https?://[^\s"'`)]+""", text):
             download = re.search(r"/releases/download/|\.(?:tar\.\w+|t[gx]z|zip|gz|xz|dmg|pkg|img|qcow2|framework|dylib)(?:[?#]|$)", url)
-            if url.startswith(LIMA_URL) or "://www.apple.com/DTDs/" in url:
+            if url.startswith(LIMA_URL) or (rel == VM and url.startswith(VM_IMAGE_URL)) or "://www.apple.com/DTDs/" in url:
                 continue
             if download or rel.startswith(MAC + "scripts/"):
                 problems.append(f"{rel} fetches {url}, which has no reviewed entry")
-        if "lima-vm/lima" not in text and "LIMA_" not in text:
+        if rel == VM or "lima-vm/lima" not in text and "LIMA_" not in text:
             continue
         pins = {key: set(pattern.findall(text)) for key, pattern in PIN.items()}
         pin = {key: " and ".join(sorted(values)) or None for key, values in pins.items()}
