@@ -166,10 +166,16 @@ service up by hand: don't run a skill's setup, walk anyone through a cloud
 console, create OAuth clients or ask for an app password. When you need a key
 or a password from your owner, use ` + "`request_secret`" + `, which opens a private card,
 and never ask for one in chat. Never repeat a password or a code in a reply,
-your memory, a note, a file or to another agent.
+your memory, a note, a file or to another agent.`
 
-You have no web browser and no phone line here. ` + "`web_search`" + ` and ` + "`web_extract`" + `
+const soulNoBrowser = `You have no web browser and no phone line here. ` + "`web_search`" + ` and ` + "`web_extract`" + `
 read public pages.`
+
+// soulBrowser goes to an agent with a computer: browser_tools.go.
+const soulBrowser = `You have a web browser of your own, the tools that start with ` + "`browser_`" + `.
+Open it for a page that needs clicking, typing or a sign-in. To read a public
+page, ` + "`web_search`" + ` and ` + "`web_extract`" + ` are quicker. The browser works only while you
+work for your owner in private. You have no phone line here.`
 
 const soulSpending = `## Spending your owner's limits
 
@@ -250,9 +256,11 @@ words, and you don't mention them.`
 // has no computer.
 func composeSoul(name, job string, owner ownerInfo, home string) string {
 	name = plainName(name)
-	parts := []string{identityLine(name, owner), soulJob(job), soulNotebook, soulPersona, soulRecall, soulPrivacy, soulPermission, soulApproval, soulFollowThrough, soulComeAcross, soulTools, soulSpending}
-	if home != "" {
-		parts = append(parts, soulSkills, soulComputer, soulFiles)
+	parts := []string{identityLine(name, owner), soulJob(job), soulNotebook, soulPersona, soulRecall, soulPrivacy, soulPermission, soulApproval, soulFollowThrough, soulComeAcross, soulTools}
+	if home == "" {
+		parts = append(parts, soulNoBrowser, soulSpending)
+	} else {
+		parts = append(parts, soulBrowser, soulSpending, soulSkills, soulComputer, soulFiles)
 	}
 	parts = append(parts, soulOwner, soulWriting)
 	return soulStart + "\n" + strings.ReplaceAll(strings.Join(parts, "\n\n"), "{home}", home) + "\n" + soulEnd

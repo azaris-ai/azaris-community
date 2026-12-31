@@ -84,6 +84,22 @@ func TestToolProtocol(t *testing.T) {
 	<-done
 }
 
+// An agent with a computer has a browser there, and has to hear about it.
+func TestInstructionsNameTheBrowser(t *testing.T) {
+	with, without := composeSoul("Ada", "", ownerInfo{}, "/data/a01"), composeSoul("Ada", "", ownerInfo{}, "")
+	if strings.Contains(with, "no web browser") || !strings.Contains(with, "`browser_`") {
+		t.Error("an agent with a browser isn't told")
+	}
+	if !strings.Contains(without, "no web browser") || strings.Contains(without, "`browser_`") {
+		t.Error("an agent without a browser is promised one")
+	}
+	for _, tool := range browserManifest {
+		if !strings.HasPrefix(tool.Name, "browser_") {
+			t.Errorf("%s isn't found by the name in the instructions", tool.Name)
+		}
+	}
+}
+
 // The instructions promise tools by name.
 func TestInstructionsNameRealTools(t *testing.T) {
 	soul := composeSoul("Ada", "", ownerInfo{}, "/data/a01")
