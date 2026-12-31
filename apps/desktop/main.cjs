@@ -50,7 +50,8 @@ if (vm?.exists()) useVM(vm)
 const bringsDocker = Boolean(vm && (vm.exists() || !usedBefore))
 // Display only: the picker drops its Beta label, and the mention of Docker when
 // the app brings its own. It never learns a Cloud host.
-const pickerURL = pageURL('picker',{...(!target.beta && {cloud:target.name}), ...(bringsDocker && {docker:'included'})})
+const pickerSays = {...(!target.beta && {cloud:target.name}), ...(bringsDocker && {docker:'included'})}
+const pickerURL = pageURL('picker',Object.keys(pickerSays).length ? pickerSays : undefined)
 const backLabel = 'Use Azaris on This Computer'
 const cloudIntents = ['app','signin','signup','upgrade','import']
 // The picker names an action, not an address.
