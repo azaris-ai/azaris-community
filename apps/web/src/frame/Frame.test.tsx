@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act } from 'react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { resetAccountForTests } from '../app/account'
+import type { CloudOffer } from '../app/desktop'
 import { saveOwner } from '../app/owner'
 import { setSidebarLayout } from '../app/preferences'
 import { getRoute, navigate } from '../app/router'
@@ -441,6 +443,66 @@ it.each(['wide', 'rail', 'phone'] as const)('has the menu of servers above Integ
   await click('Account')
   expect(menu()).toEqual(['Settings', 'Usage', 'Send feedback'])
   vi.restoreAllMocks()
+})
+
+describe('Azaris Cloud from the menu of servers', () => {
+  const offer = { price: '$97', period: 'month', trialDays: 3 } as const
+  async function pick(cloud: { known?: boolean; offer?: CloudOffer | null; email?: string }) {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 31, 12) })
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh Electron/44')
+    const popup = vi.spyOn(window, 'open').mockReturnValue(null)
+    const open = vi.fn(async () => {})
+    window.azarisDesktop = {
+      updates: { get: async () => ({ kind: 'none' }), onChange: () => () => {}, install: async () => true },
+      notifications: { show: async () => true, onClick: () => () => {}, setBadge: async () => {} },
+      cloud: { known: async () => cloud.known ?? false, offer: async () => cloud.offer === undefined ? offer : cloud.offer, open },
+    }
+    await show('/', { mode: 'managed', account: { email: cloud.email } })
+    await until(() => page.querySelector('[aria-label="Server: This Mac"]'))
+    await click('Server: This Mac')
+    await click([...document.querySelectorAll<HTMLElement>('[role=menuitemradio]')][1])
+    return { popup, open }
+  }
+  const screen = () => until(() => document.querySelector<HTMLElement>('[aria-labelledby=cloud-title]'))
+  const button = (label: string) => until(() => [...document.querySelectorAll<HTMLButtonElement>('[aria-labelledby=cloud-title] button')].find(b => b.textContent === label && !b.disabled))
+  afterEach(() => { delete window.azarisDesktop; resetAccountForTests(); vi.useRealTimers(); vi.restoreAllMocks() })
+
+  it('says what it costs today and starts the trial', async () => {
+    const { popup, open } = await pick({})
+    const start = await button('Start 3-day free trial')
+    const text = (await screen()).textContent
+    for (const said of ['$97a month', 'Jan 2We email you a reminder', 'Jan 3Your plan starts', 'stay free']) expect(text).toContain(said)
+    await click(start)
+    expect(open).toHaveBeenCalledExactlyOnceWith('signup')
+    expect(popup).not.toHaveBeenCalled()
+    expect(document.querySelector('[aria-labelledby=cloud-title]')).toBeNull()
+  })
+
+  it('signs in an owner who has an account already', async () => {
+    const { open } = await pick({ email: 'ada@example.com' })
+    await until(() => document.body.textContent!.includes('Sign in there as ada@example.com.'))
+    await click(await button('Start 3-day free trial'))
+    expect(open).toHaveBeenCalledExactlyOnceWith('signin')
+  })
+
+  it('promises no trial when there is none, and no price it doesn’t know', async () => {
+    await pick({ offer: { ...offer, trialDays: null } })
+    await button('Get Azaris Cloud')
+    expect((await screen()).textContent).not.toMatch(/trial/)
+  })
+
+  it('still leads to Cloud when the price can’t be read', async () => {
+    const { open } = await pick({ offer: null })
+    await click(await button('Continue to Azaris Cloud'))
+    expect(open).toHaveBeenCalledExactlyOnceWith('signup')
+  })
+
+  it('goes straight to Cloud for someone who is signed in there', async () => {
+    const { popup } = await pick({ known: true })
+    await until(() => popup.mock.calls.length)
+    expect(popup).toHaveBeenCalledExactlyOnceWith('/__azaris/cloud/app', '_blank', 'noopener,noreferrer')
+    expect(document.querySelector('[aria-labelledby=cloud-title]')).toBeNull()
+  })
 })
 
 it('keeps the menu of workspaces in a browser', async () => {

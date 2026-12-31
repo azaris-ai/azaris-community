@@ -631,7 +631,7 @@ test('main: a page learns only how far the update is, and can restart into it', 
   await tick()
   h.autoUpdater.emit('update-downloaded',{version:'2.0.0'})
   const [picker, local] = h.windows
-  assert.deepEqual([...h.handlers.keys()].sort(),['community:cancel','community:check','community:open','web-place:computer','workspace:badge','workspace:browser','workspace:channel','workspace:install','workspace:mac','workspace:nightly','workspace:notify','workspace:update'])
+  assert.deepEqual([...h.handlers.keys()].sort(),['community:cancel','community:check','community:open','web-place:computer','workspace:badge','workspace:browser','workspace:channel','workspace:cloud','workspace:install','workspace:mac','workspace:nightly','workspace:notify','workspace:update'])
   const call = (name,win) => h.handlers.get('workspace:'+name)({sender:win.webContents, senderFrame:win.webContents.mainFrame})
   assert.deepEqual({...call('update',local)},{kind:'ready', version:'2.0.0'})
   assert.throws(() => call('install',picker),/Invalid/)

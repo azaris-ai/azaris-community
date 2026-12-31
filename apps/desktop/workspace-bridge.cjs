@@ -36,10 +36,13 @@ const updateView = state => state?.kind === 'downloading' ? {kind:'downloading',
 /** What a page may ask about this Mac: the keys of azarisDesktop.mac. */
 const macCalls = Object.freeze(['get','turnOn','update','addFolder','removeFolder','revokeRule','setAutoSend','activity','openPermission','reimportChrome','addChromeExtension'])
 
+/** What a page may ask about Azaris Cloud: the keys of azarisDesktop.cloud. */
+const cloudCalls = Object.freeze(['known','offer','open'])
+
 /** What any other page on the workspace's address gets. */
 const macConnecting = Object.freeze({off:true, reason:'connecting'})
 
-function createBridge({app, ipcMain, Notification, show, update = () => {}, install = () => {}, channel = () => null, chooseNightly = () => {}, browser = () => {}, mac = () => null}) {
+function createBridge({app, ipcMain, Notification, show, update = () => {}, install = () => {}, channel = () => null, chooseNightly = () => {}, browser = () => {}, mac = () => null, cloud = () => null}) {
   const windows = new Map() // window -> its address
   const given = new Set() // windows with this Mac's controls
   const counts = new Map()
@@ -81,6 +84,7 @@ function createBridge({app, ipcMain, Notification, show, update = () => {}, inst
     browser:win => browser(win), // never an address from the page
     notify,
     badge:(win,n) => count(win,cleanCount(n)),
+    cloud:(win,name,arg) => cloudCalls.includes(name) ? cloud(win,name,arg) : null,
     // Only the workspace the agents that use this Mac live in.
     mac:(win,name,...args) => given.has(win) && macCalls.includes(name) ? mac(win,name,args.slice(0,3)) : null,
   }
@@ -127,4 +131,4 @@ function createBridge({app, ipcMain, Notification, show, update = () => {}, inst
   }
 }
 
-module.exports = {createBridge, permissionAllowed, cleanNotification, cleanCount, updateView, macCalls, macConnecting}
+module.exports = {createBridge, permissionAllowed, cleanNotification, cleanCount, updateView, macCalls, cloudCalls, macConnecting}
