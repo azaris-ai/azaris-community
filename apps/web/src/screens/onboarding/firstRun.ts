@@ -2,15 +2,15 @@ import { useState } from 'react'
 
 // How far the first agent's setup has come. This browser remembers it, so a
 // reload goes on where it was. The first steps take the whole page, the last
-// two are windows over the app once the agent is up.
+// three are windows over the app once the agent is up.
 
 export type GuideStep = 'agent' | 'import' | 'model' | 'start'
-export type WindowStep = 'channels' | 'tools'
+export type WindowStep = 'channels' | 'tools' | 'account'
 export type Step = GuideStep | WindowStep | 'done'
 export type Progress = { step: Step }
 
 const key = 'azaris.community.onboarding'
-const steps: Step[] = ['agent', 'import', 'model', 'start', 'channels', 'tools', 'done']
+const steps: Step[] = ['agent', 'import', 'model', 'start', 'channels', 'tools', 'account', 'done']
 
 export function readProgress(): Progress | undefined {
   try {
@@ -26,9 +26,9 @@ export function saveProgress(step: Step) {
 }
 
 /** The steps with a dot. Bringing an agent over is part of naming it. */
-export const dots: Step[] = ['agent', 'model', 'start', 'channels', 'tools']
+export const dots: Step[] = ['agent', 'model', 'start', 'channels', 'tools', 'account']
 
-const isWindow = (step?: Step): step is WindowStep => step === 'channels' || step === 'tools'
+const isWindow = (step?: Step): step is WindowStep => step === 'channels' || step === 'tools' || step === 'account'
 
 /** Where to start, or nothing. Only a fresh main agent gets the guided setup,
  * so upgrades and agents that lost their model go straight to the app. */
