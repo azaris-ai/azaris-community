@@ -2,21 +2,31 @@
 
 import { Moon } from "lucide-react";
 
+import { Button } from "@/app/_components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { SettingsSection } from "./section";
 import { SettingRow, SettingSwitch } from "./setting-row";
 
-/** Which version of the desktop app this is, and the switch between regular
- * and nightly updates. The app asks before it turns nightly on. */
+/** A newer version, on its way or waiting for a restart. */
+export type WaitingUpdate = { kind: "downloading"; version: string; percent: number | null } | { kind: "ready"; version: string };
+
+/** Which version of the desktop app this is, the newer one if there is one,
+ * and the switch between regular and nightly updates. The app asks before it
+ * turns nightly on. */
 export function AppUpdatesPanel({
   version,
   nightly,
+  update,
+  onInstall,
   busy,
   onToggle,
 }: {
   version: string;
   nightly: boolean;
+  update?: WaitingUpdate | null;
+  /** Restarts into the update. */
+  onInstall?: () => void;
   busy?: boolean;
   onToggle: () => void;
 }) {
@@ -36,6 +46,23 @@ export function AppUpdatesPanel({
           {nightly ? "Nightly" : "Regular"}
         </span>
       </SettingRow>
+      {update && (
+        <SettingRow
+          divided
+          title={update.kind === "ready" ? `Azaris ${update.version} is ready` : `Downloading Azaris ${update.version}`}
+          text={
+            update.kind === "ready"
+              ? "Restart to update now, or it installs the next time you quit."
+              : `You can keep working.${update.percent === null ? "" : ` ${update.percent}% done.`}`
+          }
+        >
+          {update.kind === "ready" && onInstall && (
+            <Button size="sm" disabled={busy} onClick={onInstall}>
+              Restart to update
+            </Button>
+          )}
+        </SettingRow>
+      )}
       <SettingRow
         divided
         title="Nightly updates"

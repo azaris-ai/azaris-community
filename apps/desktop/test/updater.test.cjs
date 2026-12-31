@@ -239,6 +239,33 @@ test('nightly updates are asked for, use their own feed and check more often', a
   assert.deepEqual(s.timers.live(),[],'automatic checks stay off')
 })
 
+test('switching stops a download of the other kind, and says so when it is already done', async () => {
+  const toggle = async (s,checked) => { s.updater.menuItems().find(i => i.label === 'Get Nightly Updates').click({checked}); await tick(); await tick() }
+  for (const nightly of [true,false]) {
+    const files = nightly ? [] : [[join(USER,'updates.json'),'{"automatic":true,"nightly":true}\n']]
+    let stop
+    const cancelled = [], ended = new Promise((_,reject) => { stop = reject })
+    const s = setup({files, responses:[0,0], autoUpdater:fakeAutoUpdater({result:{downloadPromise:ended,
+      cancellationToken:{cancel() { cancelled.push(true); stop(Error('cancelled')) }}}})})
+    await s.updater.check()
+    s.autoUpdater.emit('update-available',{version:'1.3.0'})
+    await toggle(s,nightly)
+    assert.equal(cancelled.length,1)
+    assert.equal(s.updater.state().kind,'idle')
+    assert.equal(s.autoUpdater.checks,2,'looks for the right kind')
+    assert.equal(s.autoUpdater.feeds.at(-1).url,nightly ? NIGHTLY_FEED : FEED)
+
+    const done = setup({files, responses:[0,0]})
+    await done.updater.check()
+    done.autoUpdater.emit('update-downloaded',{version:'1.3.0'})
+    await toggle(done,nightly)
+    assert.equal(done.updater.nightly(),nightly)
+    assert.deepEqual(done.updater.state(),{kind:'ready', version:'1.3.0'},'it is still going to install')
+    assert.match(done.dialog.shown.at(-1).detail,/1\.3\.0 is already downloaded and installs when you quit/)
+    assert.equal(done.autoUpdater.checks,1)
+  }
+})
+
 test('nightly updates survive a restart, and only an official build has them', async () => {
   let time = 1e6
   const files = [[join(USER,'updates.json'),'{"automatic":true,"nightly":true}\n']]
@@ -614,7 +641,8 @@ test('main: a page learns only how far the update is, and can restart into it', 
   const preload = readFileSync(join(desktop,'picker/preload.cjs'),'utf8')
   const updater = readFileSync(join(desktop,'updater.cjs'),'utf8')
   assert.doesNotMatch(preload,/update/i)
-  assert.doesNotMatch(updater,/ipcMain|webContents|contextBridge|token/i)
+  // electron-updater's name for what stops a download. It is no secret.
+  assert.doesNotMatch(updater.replaceAll('cancellationToken',''),/ipcMain|webContents|contextBridge|token/i)
 })
 
 test('main: while an update runs the welcome screen says so, and it can be canceled', async () => {
