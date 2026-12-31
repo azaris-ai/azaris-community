@@ -38,7 +38,27 @@ def main():
             num_threads=threads, model_type="nemo_transducer", decoding_method="modified_beam_search",
             max_active_paths=4, modeling_unit="bpe", bpe_vocab=path("bpe.vocab"), hotwords_score=1.5)
 
+        def decode(ask, body):
+            """A recording somebody sent, as the samples hear() takes."""
+            import io
+            import av
+            most, parts, size = ask["decode"] * 16000, [], 0
+            to = av.AudioResampler(format="s16", layout="mono", rate=16000)
+            # Only plain recordings: a playlist could name other files to open.
+            with av.open(io.BytesIO(body), options={"format_whitelist": "ogg,mov,mp4,m4a,matroska,webm,mp3,wav,aac,amr,flac"}) as source:
+                for frame in source.decode(audio=0):
+                    for piece in to.resample(frame):
+                        parts.append(piece.to_ndarray().astype("<i2").tobytes())
+                        size += piece.samples
+                    if size > most:
+                        break
+                else:
+                    parts += [piece.to_ndarray().astype("<i2").tobytes() for piece in to.resample(None)]
+            return {"rate": 16000, "cut": size > most}, b"".join(parts)[:2 * most]
+
         def hear(ask, body):
+            if "decode" in ask:
+                return decode(ask, body)
             sound = np.frombuffer(body, dtype="<i2").astype(np.float32) / 32768
             rate = ask["rate"]
             # A single word needs some quiet around it to be heard.

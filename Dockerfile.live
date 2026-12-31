@@ -145,7 +145,7 @@ FROM hermes AS live
 RUN --mount=type=bind,source=scripts/fetch.sh,target=/fetch.sh \
     sh /fetch.sh packages tesseract-ocr tesseract-ocr-eng
 # Voice (services/local/voice_worker.py) runs on what Hermes brings along.
-RUN /opt/hermes/.venv/bin/python -c "import numpy, sherpa_onnx"
+RUN /opt/hermes/.venv/bin/python -c "import av, numpy, sherpa_onnx"
 COPY --from=plans /providers/ /opt/hermes/plugins/model-providers/
 COPY --from=plans /opt/claude/ /opt/claude/
 COPY --from=codex /codex/ /opt/codex/

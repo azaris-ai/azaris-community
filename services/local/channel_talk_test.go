@@ -174,7 +174,7 @@ func TestFilesFromAChannel(t *testing.T) {
 	}
 	desk.take(t.Context(), channelMessage{channel: "telegram", key: "42", files: []channelFile{file("a.txt", "one", false), file("lost.txt", "", false), file("voice.ogg", "x", true)}}, box.post)()
 	said := box.last().text
-	for _, want := range []string{"a.txt", "lost.txt, which could not be opened: it is gone.", "voice.ogg is a voice note"} {
+	for _, want := range []string{"a.txt", "lost.txt, which could not be opened: it is gone.", "voice.ogg is a voice note, and Azaris can't turn those into text here"} {
 		if !strings.Contains(said, want) {
 			t.Errorf("no %q in %q", want, said)
 		}
