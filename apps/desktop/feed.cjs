@@ -51,7 +51,7 @@ const withStaging = (text, percent) => text.replace(/^stagingPercentage:.*\n/m,'
 function curlPut(url, file, headers) {
   const {FEED_KEY_ID:id, FEED_KEY_SECRET:secret} = process.env
   if (!/^[\w+/=-]+$/.test(id ?? '') || !/^[\w+/=-]+$/.test(secret ?? '')) throw Error('Set FEED_KEY_ID and FEED_KEY_SECRET')
-  const {status, stderr} = spawnSync('curl',['-fsS','-K','-','--retry','3','--aws-sigv4','aws:amz:auto:s3',
+  const {status, stderr} = spawnSync('curl',['-fsS','-K','-','--retry','5','--retry-all-errors','--aws-sigv4','aws:amz:auto:s3',
     ...Object.entries(headers).flatMap(([name,value]) => ['-H',name+': '+value]),'--upload-file',file,url],
   {input:'user = "'+id+':'+secret+'"\n', encoding:'utf8'})
   if (status !== 0) throw Error('Upload failed: '+(stderr ?? '').trim().slice(0,300))
