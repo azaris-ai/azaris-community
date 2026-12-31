@@ -118,3 +118,11 @@ func TestCountSystem(t *testing.T) {
 		}
 	}
 }
+
+func TestCountGivesTheReleaseForANightly(t *testing.T) {
+	for version, want := range map[string]string{"0.9.0": "0.9.0", "0.9.0-nightly.41": "0.9.0"} {
+		if got := countedVersion(version); got != want {
+			t.Errorf("%s counts as %s, want %s", version, got, want)
+		}
+	}
+}

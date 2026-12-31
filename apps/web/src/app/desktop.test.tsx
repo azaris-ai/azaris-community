@@ -67,9 +67,9 @@ it('says which updates the app gets only while they are nightly, and opens their
   render(<NightlyPill/>)
   await act(async () => {})
   expect(page.querySelector('.fr-nightly')).toBeNull()
-  act(() => turned({ version: '0.8.2', nightly: true }))
-  expect(page.querySelector('.fr-nightly')?.textContent).toBe('Nightly 0.8.2')
-  await click('Nightly 0.8.2. Open app updates')
+  act(() => turned({ version: '0.9.0-nightly.41', nightly: true }))
+  expect(page.querySelector('.fr-nightly')?.textContent).toBe('Nightly 0.9.0 (41)')
+  await click('Nightly 0.9.0 (41). Open app updates')
   expect([getRoute().page, window.location.hash]).toEqual(['settings', '#updates'])
   unmount()
   // An older app has no such thing.

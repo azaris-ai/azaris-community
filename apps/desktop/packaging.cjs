@@ -4,6 +4,7 @@ const {createReadStream, existsSync, statSync} = require('node:fs')
 const {basename, join} = require('node:path')
 const {cloudTarget} = require('./cloud-target.cjs')
 const {stampedIdentity} = require('./identity.cjs')
+const {parseVersion} = require('./versions.cjs')
 
 const targets = {darwin:'mac', win32:'win', linux:'linux'}
 const suffixes = {darwin:'dmg', win32:'exe', linux:'AppImage'}
@@ -18,7 +19,8 @@ function plan(mode, platform, arch, version) {
     throw Error('Use a supported native desktop build host')
   }
   if (mode === 'signed-preview' && platform !== 'darwin') throw Error('Signed previews require macOS')
-  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) throw Error('Expected stable desktop version')
+  const parsed = parseVersion(version)
+  if (!parsed) throw Error('Expected a regular or nightly desktop version')
   const target = targets[platform]+'-'+arch
   const official = mode === 'release'
   const autoUpdate = platform === 'darwin' && official
@@ -30,6 +32,9 @@ function plan(mode, platform, arch, version) {
     cloudTarget: mode === 'signed-preview' ? 'beta' : 'production',
     identity, appName: identity.bundle,
     official, autoUpdate, platform, arch, target, version, stem,
+    // What macOS is told. It refuses to install an update whose version is not
+    // three numbers, so a nightly build gives the release it leads up to.
+    bundleVersion: parsed.release,
     installer: stem+'.'+suffixes[platform],
     feed: identity.feed,
     output: mode === 'preview' ? 'dist/release' : 'dist/'+mode+'-'+target+'-'+version,
@@ -79,6 +84,8 @@ function configuration(mode, platform, arch) {
     icon: 'dist/resources/icon.png',
     asar: true,
     electronFuses: fuses,
+    // A nightly build reads latest-mac.yml too, on a feed of its own.
+    detectUpdateChannel: false,
     publish: p.autoUpdate ? {provider:'generic', url:p.feed} : null,
     // productName is app.name at run time. The one above names the bundle.
     extraMetadata: {productName:p.identity.name, azarisOfficialRelease:p.autoUpdate, azarisCloudTarget:p.cloudTarget,
@@ -88,6 +95,7 @@ function configuration(mode, platform, arch) {
       target: p.autoUpdate ? ['dmg','zip'] : ['dmg'],
       icon: 'dist/icon.icns', category: 'public.app-category.productivity',
       notarize: p.autoUpdate,
+      bundleShortVersion: p.bundleVersion, bundleVersion: p.bundleVersion,
       hardenedRuntime: true,
       entitlements, entitlementsInherit: entitlements,
       ...(signed ? {} : {identity:'-'}),
@@ -150,7 +158,7 @@ function presentFiles(p, parts, {built = true, exists = path => existsSync(join(
 // The main process. A test follows its requires and fails if one is missing here.
 const sources = ['app-protocol.cjs', 'app-window.cjs', 'cloud-bridge.cjs', 'cloud-notifications.cjs',
   'cloud-policy.cjs', 'cloud-preload.cjs', 'cloud-signin.cjs', 'cloud-target.cjs', 'cloud.cjs', 'identity.cjs', 'launch-guard.cjs',
-  'mac-access.cjs', 'main.cjs', 'offline-page.cjs', 'one-window.cjs', 'page-closing.cjs', 'runtime.cjs', 'updater.cjs', 'window-state.cjs',
+  'mac-access.cjs', 'main.cjs', 'offline-page.cjs', 'one-window.cjs', 'page-closing.cjs', 'runtime.cjs', 'updater.cjs', 'versions.cjs', 'window-state.cjs',
   'workspace-bridge.cjs', 'workspace-preload.cjs']
 
 // Electron features fixed in the program file itself. The hosting service on a

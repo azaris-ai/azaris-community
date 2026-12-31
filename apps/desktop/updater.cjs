@@ -2,7 +2,7 @@
 //
 // Updates run only when every one of these holds, otherwise nothing here
 // touches the network or even loads electron-updater:
-//   - app.isPackaged, with a stable x.y.z version
+//   - app.isPackaged, with a regular or nightly version (see versions.cjs)
 //   - macOS on arm64 or x64
 //   - the packaged stamp makes this the official Mac app (see identity.cjs)
 //   - electron-builder's app-update.yml names the official feed
@@ -11,9 +11,9 @@
 // them off; "Check for Updates…" always works on an official build.
 //
 // Nightly updates are the owner's choice in the app menu. They come from their
-// own feed and are ordinary official builds, with higher x.y.z versions. A
-// regular release is a nightly that was approved, so going back to regular
-// updates means keeping this version until they catch up.
+// own feed and are ordinary official builds, versioned 0.9.0-nightly.41. That
+// comes before 0.9.0, so going back to regular updates means keeping this
+// version until that release is out.
 //
 // A downloaded update waits for the owner: a notification and a button in the
 // sidebar say it is ready. Restarting closes the windows one by one first so
@@ -24,6 +24,7 @@
 const {readFileSync, writeFileSync, mkdirSync} = require('node:fs')
 const {join, dirname} = require('node:path')
 const {stampedIdentity} = require('./identity.cjs')
+const {parseVersion} = require('./versions.cjs')
 
 const {feed:FEED, nightlyFeed:NIGHTLY_FEED} = stampedIdentity('darwin',{azarisOfficialRelease:true})
 const ARCHES = ['arm64','x64']
@@ -55,7 +56,7 @@ function eligibility(input) {
   if (input.isPackaged !== true) return {ok:false, reason:'development'}
   if (input.platform !== 'darwin') return {ok:false, reason:'platform'}
   if (!ARCHES.includes(input.arch)) return {ok:false, reason:'arch'}
-  if (!/^\d+\.\d+\.\d+$/.test(String(input.version ?? ''))) return {ok:false, reason:'version'}
+  if (!parseVersion(input.version)) return {ok:false, reason:'version'}
   if (!stampedIdentity(input.platform,input.pkg).feed) return {ok:false, reason:'unofficial'}
   const text = input.feedConfigText
   if (text == null) return {ok:false, reason:'feed-missing'}

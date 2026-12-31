@@ -119,7 +119,7 @@ test('reading back a packaged app rejects any wrong name',() => {
     assert.throws(() => verifyStamp(p,{...metadata,azarisOfficialRelease:!p.identity.official}),/wrong/)
     const plist = {
       CFBundleIdentifier:p.identity.appId, CFBundleName:p.appName, CFBundleDisplayName:p.appName, CFBundleExecutable:p.appName,
-      CFBundleShortVersionString:version, ...usage, CFBundleURLTypes:[{CFBundleURLSchemes:[p.identity.scheme]}],
+      CFBundleShortVersionString:version, CFBundleVersion:version, ...usage, CFBundleURLTypes:[{CFBundleURLSchemes:[p.identity.scheme]}],
       ...(p.autoUpdate ? {ElectronSquirrelPreventDowngrades:true} : {}),
     }
     verifyPlist(p,plist)

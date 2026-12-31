@@ -1,42 +1,37 @@
 // Puts signed Mac builds on an update feed. GitHub Actions runs it, never a
 // build host (see .github/workflows/nightly.yml and stable.yml).
 //
-//   node feed.cjs nightly UPDATES COMMIT DMG...    a build update-manifest.cjs joined
-//   node feed.cjs find [VERSION]                   which nightly a release would be
-//   node feed.cjs stable VERSION PERCENT [--replace-hosted-app]
+//   node feed.cjs next BUILD_NUMBER                the version of a new nightly build
+//   node feed.cjs find [NIGHTLY]                   what releasing a nightly would give
+//   node feed.cjs nightly UPDATES COMMIT DMG...    publishes a build update-manifest.cjs joined
+//   node feed.cjs stable UPDATES COMMIT DMG...     the same, for everyone
 //
-// A regular release is a nightly build, copied: people get the very files that
-// nightly users already run. Needs FEED_KEY_ID and FEED_KEY_SECRET to write.
+// A regular release is built again from the commit of a nightly build, because
+// the version is part of what is signed. Publishing needs FEED_KEY_ID and
+// FEED_KEY_SECRET.
 'use strict'
 const {spawnSync} = require('node:child_process')
 const {createHash} = require('node:crypto')
-const {createWriteStream, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} = require('node:fs')
+const {mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} = require('node:fs')
 const {tmpdir} = require('node:os')
 const {basename, join} = require('node:path')
-const {Readable} = require('node:stream')
-const {pipeline} = require('node:stream/promises')
 const {digest} = require('./packaging.cjs')
 const {stampedIdentity} = require('./identity.cjs')
+const {nightlyVersion} = require('./release-version.cjs')
+const {compareVersions, parseVersion} = require('./versions.cjs')
 
 const {feed:stable, nightlyFeed:nightly} = stampedIdentity('darwin',{azarisOfficialRelease:true})
-const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
+const COMMIT = /^[0-9a-f]{40}$/
 const FOREVER = 'public, max-age=31536000, immutable'
 const MINUTE = 'public, max-age=60'
 const MANIFEST = 'latest-mac.yml'
-
-function compare(a, b) {
-  const [x,y] = [a,b].map(v => VERSION.exec(v)?.slice(1).map(Number))
-  if (!x || !y) throw Error('Expected versions like 1.2.3')
-  const i = x.findIndex((n,at) => n !== y[at])
-  return i < 0 ? 0 : x[i]-y[i]
-}
 
 /** The parts of a manifest that matter here. Reads ours and the hosted app's. */
 function parse(text) {
   const version = /^version: *(\S+)$/m.exec(text)?.[1]
   const files = [...text.matchAll(/^  - url: *"?([^"\s]+)"?\n    sha512: *"?([^"\s]+)"?\n    size: *(\d+)$/gm)]
     .map(([,url,sha512,size]) => ({url, sha512, size:Number(size)}))
-  if (!VERSION.test(version ?? '') || !files.length) throw Error('The update manifest is not readable')
+  if (!parseVersion(version) || !files.length) throw Error('The update manifest is not readable')
   return {version, files}
 }
 
@@ -44,8 +39,6 @@ function assertBothMacs({version, files}) {
   const wanted = ['arm64','x64'].map(arch => 'Azaris-'+version+'-mac-'+arch+'.zip')
   if (files.length !== 2 || wanted.some(name => !files.some(({url}) => url === name))) throw Error('Expected one update for each kind of Mac')
 }
-
-const withStaging = (text, percent) => text.replace(/^stagingPercentage:.*\n/m,'')+(percent < 100 ? 'stagingPercentage: '+percent+'\n' : '')
 
 // curl signs the request. The key goes in on stdin, away from the process list.
 function curlPut(url, file, headers) {
@@ -104,9 +97,38 @@ function createFeeds({request = fetch, put = curlPut, storage = 'https://fly.sto
     try { return await work(dir) } finally { rmSync(dir,{recursive:true,force:true}) }
   }
 
-  async function publishNightly({updates, commit, dmgs}) {
-    if (!/^[0-9a-f]{40}$/.test(commit)) throw Error('Expected the full commit from main')
+  /** The version of the regular release that is out. */
+  async function released() {
+    const live = await text(stable+'/'+MANIFEST)
+    if (!live) throw Error('The regular feed is not readable')
+    const {version} = parse(live)
+    if (parseVersion(version).nightly) throw Error('The regular feed has a nightly build')
+    return version
+  }
+
+  const next = async (current, build) => nightlyVersion(current,await released(),build)
+
+  /** The regular release that a nightly build, or the newest one, would become. */
+  async function find(nightlyBuild = '') {
+    if (!nightlyBuild) {
+      const live = await text(nightly+'/'+MANIFEST)
+      if (!live) throw Error('There is no nightly build yet')
+      nightlyBuild = parse(live).version
+    }
+    const parsed = parseVersion(nightlyBuild)
+    if (!parsed?.nightly) throw Error('Expected a nightly version like 1.2.3-nightly.4, not '+nightlyBuild)
+    const record = JSON.parse(await text(nightly+'/builds/'+nightlyBuild+'.json') ?? 'null')
+    if (record?.version !== nightlyBuild || !COMMIT.test(record.commit)) throw Error('There is no nightly '+nightlyBuild)
+    const out = await released()
+    if (compareVersions(parsed.release,out) <= 0) throw Error('Azaris '+out+' is already out. Choose a newer nightly build')
+    return {version:parsed.release, nightly:nightlyBuild, commit:record.commit}
+  }
+
+  async function publish(channel, {updates, commit, dmgs}) {
+    const feed = {nightly,stable}[channel]
+    if (!COMMIT.test(commit)) throw Error('Expected the full commit from main')
     const manifest = readFileSync(join(updates,MANIFEST),'utf8'), build = parse(manifest), {version} = build
+    if ((channel === 'nightly') !== (parseVersion(version).nightly !== null)) throw Error(version+' does not belong on the '+channel+' feed')
     assertBothMacs(build)
     const names = dmgs.map(file => basename(file)).sort()
     if (names.join() !== ['arm64','x64'].map(arch => 'Azaris-'+version+'-mac-'+arch+'.dmg').join()) throw Error('Expected the installer for each kind of Mac')
@@ -114,78 +136,36 @@ function createFeeds({request = fetch, put = curlPut, storage = 'https://fly.sto
       const file = join(updates,url)
       if (statSync(file).size !== size || await digest(file,'sha512','base64') !== wanted) throw Error(url+' is not the file in the manifest')
     }
-    const live = await text(nightly+'/'+MANIFEST)
-    if (live && compare(version,parse(live).version) < 0) throw Error('The nightly feed already has '+parse(live).version)
+    const live = await text(feed+'/'+MANIFEST)
+    if (!live && channel === 'stable') throw Error('The regular feed is not readable')
+    if (live && compareVersions(version,parse(live).version) < 0) throw Error('The '+channel+' feed already has '+parse(live).version)
     await scratched(async dir => {
-      for (const name of readdirSync(updates).filter(name => /\.(zip|blockmap)$/.test(name))) await add(nightly,join(updates,name))
-      // What stable.yml needs to release this build later.
+      for (const name of readdirSync(updates).filter(name => /\.(zip|blockmap)$/.test(name))) await add(feed,join(updates,name))
+      // What stable.yml needs to release a nightly build later.
       const record = join(dir,version+'.json')
       writeFileSync(record,JSON.stringify({version,commit,manifest},null,2)+'\n')
-      await add(nightly+'/builds',record)
-      for (const file of dmgs) await add(nightly+'/builds',file)
-      await writeManifest(nightly,manifest,dir) // Last: apps see the update from here on.
+      await add(feed+'/builds',record)
+      for (const file of dmgs) await add(feed+'/builds',file)
+      // To stop a release, put this back.
+      if (live) log('The manifest until now:\n'+live)
+      await writeManifest(feed,manifest,dir) // Last: apps see the update from here on.
     })
-    log('Nightly '+version+' is out')
+    log('Azaris '+version+' is out')
     return version
   }
 
-  /** The nightly build with this version, or the newest one. */
-  async function find(version = '') {
-    if (!version) {
-      const live = await text(nightly+'/'+MANIFEST)
-      if (!live) throw Error('There is no nightly build yet')
-      version = parse(live).version
-    }
-    if (!VERSION.test(version)) throw Error('Expected a version like 1.2.3')
-    const record = JSON.parse(await text(nightly+'/builds/'+version+'.json') ?? 'null')
-    if (record?.version !== version || !/^[0-9a-f]{40}$/.test(record.commit)) throw Error('There is no nightly '+version)
-    const build = parse(record.manifest)
-    if (build.version !== version) throw Error('The record of '+version+' is wrong')
-    assertBothMacs(build)
-    return {version, commit:record.commit, manifest:record.manifest, files:build.files}
-  }
-
-  async function publishStable({version, percent, replaceHosted = false}) {
-    if (!Number.isInteger(percent) || percent < 1 || percent > 100) throw Error('Choose a percentage from 1 to 100')
-    if (!version) throw Error('Name the version that was approved')
-    const build = await find(version)
-    const live = await text(stable+'/'+MANIFEST)
-    if (!live) throw Error('The regular feed is not readable')
-    if (/Azaris-Desktop-/.test(live) && !replaceHosted) {
-      throw Error('The regular feed still has the hosted Azaris Desktop app. This release would replace it for every customer')
-    }
-    // The same version again changes how many Macs get it.
-    if (compare(version,parse(live).version) < 0) throw Error('The regular feed already has '+parse(live).version)
-    await scratched(async dir => {
-      for (const {url,sha512:wanted,size} of build.files) {
-        for (const name of [url,url+'.blockmap']) {
-          const response = await read(nightly+'/'+name)
-          if (!response) throw Error(name+' is missing from the nightly feed')
-          await pipeline(Readable.fromWeb(response.body),createWriteStream(join(dir,name)))
-        }
-        if (statSync(join(dir,url)).size !== size || await digest(join(dir,url),'sha512','base64') !== wanted) throw Error(url+' changed since it was built')
-      }
-      for (const {url} of build.files) for (const name of [url,url+'.blockmap']) await add(stable,join(dir,name))
-      // To stop a release, put this back.
-      log('The manifest until now:\n'+live)
-      await writeManifest(stable,withStaging(build.manifest,percent),dir)
-    })
-    log('Azaris '+version+' is out for '+percent+'% of Macs')
-  }
-
-  return {publishNightly, find, publishStable}
+  return {next, find, publish}
 }
 
-module.exports = {createFeeds, compare, parse, withStaging}
+module.exports = {createFeeds, parse}
 
 async function main([command,...args]) {
   const feeds = createFeeds()
-  if (command === 'nightly' && args.length > 2) await feeds.publishNightly({updates:args[0], commit:args[1], dmgs:args.slice(2)})
+  if (command === 'next' && args.length === 1) console.log('version='+await feeds.next(require('./package.json').version,args[0]))
   else if (command === 'find' && args.length < 2) {
-    const {version, commit} = await feeds.find(args[0])
-    console.log('version='+version+'\ncommit='+commit)
-  } else if (command === 'stable' && (args.length === 2 || (args.length === 3 && args[2] === '--replace-hosted-app'))) {
-    await feeds.publishStable({version:args[0], percent:Number(args[1]), replaceHosted:args.length === 3})
+    for (const [name,value] of Object.entries(await feeds.find(args[0]))) console.log(name+'='+value)
+  } else if (['nightly','stable'].includes(command) && args.length > 2) {
+    await feeds.publish(command,{updates:args[0], commit:args[1], dmgs:args.slice(2)})
   } else throw Error('See the top of feed.cjs for how to use it')
 }
 if (require.main === module) main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1 })

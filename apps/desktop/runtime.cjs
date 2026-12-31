@@ -4,6 +4,7 @@ const {join, delimiter} = require('node:path')
 const {existsSync, readFileSync} = require('node:fs')
 const http = require('node:http')
 const net = require('node:net')
+const {compareVersions, parseVersion} = require('./versions.cjs')
 const exec = promisify(execFile)
 
 const modes = ['local', 'live', 'replay']
@@ -97,11 +98,11 @@ async function versionOf(port, read = readJSON) {
   }
 }
 
-const parts = version => /^(\d+)\.(\d+)\.(\d+)/.exec(version)?.slice(1).map(Number) ?? [0,0,0]
+// Two nightly builds of one release count too. A release and a nightly build of
+// it don't: a source checkout has the release's version long before it is out.
 function newer(a, b) {
-  const [x,y] = [parts(a),parts(b)]
-  const i = x.findIndex((n,i) => n !== y[i])
-  return i >= 0 && x[i] > y[i]
+  const [x,y] = [a,b].map(version => parseVersion(version) ?? {release:'0.0.0', nightly:null})
+  return (compareVersions(x.release,y.release) || (x.nightly && y.nightly ? x.nightly-y.nightly : 0)) > 0
 }
 
 // The address that opens a workspace. Anyone who can run Docker commands here
