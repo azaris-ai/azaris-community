@@ -66,6 +66,7 @@ type voiceReply struct {
 	Failed bool   `json:"failed"`
 	Text   string `json:"text"`
 	Rate   int    `json:"rate"`
+	Cut    bool   `json:"cut"` // a recording went on for longer than was asked for
 }
 
 // do gives the worker one job. When nobody waits for the answer any more, the

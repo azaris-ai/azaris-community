@@ -62,7 +62,7 @@ Connected apps act with your accounts. When somebody else’s message makes the 
 **What it does everywhere**
 
 - Every private chat, group, channel and thread keeps its own conversation.
-- Pictures and files work in both directions. Voice notes reach the agent as files, but are not turned into text.
+- Pictures and files work in both directions. Voice notes are turned into text on this computer once the [voice models](../docs/workspace.md#talk-to-your-agent) are downloaded, up to the first 10 minutes of each. Without them the agent gets the file and asks for the message in writing.
 - When it needs an approval or an answer, it asks you in the channel. It shows the whole command, or lets you only refuse one that is too long to show. In a group only your answer counts, sent as a reply to the question.
 - `/new` starts over, `/stop` stops the current reply, `/status` and `/help` do what they say. In Slack, type them without the slash after the bot’s name.
 - Long replies arrive as several messages.

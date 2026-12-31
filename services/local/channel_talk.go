@@ -445,7 +445,7 @@ func postReply(ctx context.Context, channel string, post channelPost, r channelR
 }
 
 // fetch copies attachments into the chat. trouble tells the agent about one
-// it can't have, so it can say so.
+// it can't have, so it can say so, and what was said in a voice note.
 func (d *channelDesk) fetch(ctx context.Context, chat string, files []channelFile) (kept []chatFile, trouble string) {
 	ctx, cancel := context.WithTimeout(ctx, channelFilesWait)
 	defer cancel()
@@ -460,7 +460,7 @@ func (d *channelDesk) fetch(ctx context.Context, chat string, files []channelFil
 			continue
 		}
 		if f.voice {
-			trouble += "\n\n[" + senderName(file.Name) + " is a voice note, and Azaris doesn't turn those into text. Unless one of your own tools can, say so and ask them to type it.]"
+			trouble += "\n\n" + d.s.voiceNote(ctx, file)
 		}
 		kept = append(kept, file)
 	}

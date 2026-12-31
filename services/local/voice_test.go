@@ -38,7 +38,7 @@ func TestVoiceProcess(t *testing.T) {
 			return
 		}
 		var ask struct {
-			Bytes, Rate, Speaker int
+			Bytes, Rate, Speaker, Decode int
 			Text, Lang, Words    string
 		}
 		if json.Unmarshal(line, &ask) != nil {
@@ -49,6 +49,13 @@ func TestVoiceProcess(t *testing.T) {
 			return
 		}
 		switch {
+		case ask.Decode > 0 && string(body) == "noise":
+			fmt.Println(`{"failed":true,"bytes":0}`)
+		case ask.Decode > 0: // as many seconds of quiet as the file says
+			var seconds int
+			fmt.Sscan(string(body), &seconds)
+			sound := make([]byte, 2*noteRate*min(seconds, ask.Decode))
+			fmt.Printf("{\"rate\":16000,\"cut\":%v,\"bytes\":%d}\n%s", seconds > ask.Decode, len(sound), sound)
 		case ask.Text == "die":
 			return
 		case ask.Text == "fail":

@@ -124,6 +124,7 @@ In **Live**, you can speak instead of typing. The first time, Azaris offers to d
 - **Speak**, in the **⋯** menu, is the same chat on the whole screen. You can also open it from a call with **Open Azaris mode**. **Exit** goes back to the chat, and a call goes on. Files you add there go along with the next thing you say.
 - **Answer aloud** when the agent asks. It reads an approval or a question out, then listens. Only a clear yes or no after that counts, and a yes allows it once. Anything else waits as a message, and the approval stays open. Passwords and keys are typed in the box on screen. The microphone is off until you’re done.
 - **Agent settings → Voice** sets the language and voice, how an agent answers when you talk, what it says while it works, and names to listen for. You can also remove the models there. English, Spanish, French, Italian and Brazilian Portuguese have built-in voices. German, Russian and Dutch need a voice of your own.
+- **Voice notes** sent to your agent on Telegram and other channels are turned into text with the same models. The recording stays with the chat, like any file you send.
 - **Settings → Voices** adds your own ElevenLabs voices with your API key.
 - **Settings → Preferences** sets how long Speak waits before it answers, the thinking sound, the colours, and **Tidy up dictation**. This browser keeps them.
 
