@@ -5,13 +5,14 @@ const count = document.querySelector('.count')
 const cancel = document.querySelector('.cancel')
 
 // Wording only. The main process alone decides which Cloud a link opens.
-if (new URLSearchParams(window.location.search).get('cloud') === 'production') {
-  document.querySelector('[data-cloud-beta]').remove()
-}
+const search = new URLSearchParams(window.location.search)
+if (search.get('cloud') === 'production') document.querySelector('[data-cloud-beta]').remove()
+const dockerIncluded = search.get('docker') === 'included'
+if (dockerIncluded) document.querySelector('.docker').remove()
 
 const labels = {setup:'Get started', stopped:'Start Azaris', running:'Open Azaris', busy:'Try again', waiting:'Try again', opening:'Setting up…', starting:'Starting…', reopening:'Opening…', updating:'Updating…'}
 const hints = {
-  setup: 'Needs Docker Desktop. The first setup downloads several GB and can take a while.',
+  setup: (dockerIncluded ? '' : 'Needs Docker Desktop. ')+'The first setup downloads several GB and can take a while.',
   stopped: 'Azaris isn’t running on this computer.',
   running: 'Azaris is already running on this computer.',
   busy: 'Another app is using port 3212. Close it, then try again.',

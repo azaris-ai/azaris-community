@@ -22,14 +22,14 @@ function mountPicker({check = async () => 'setup', open = async () => ({}), canc
   const listeners = {}
   const intervals = []
   const calls = {check: [], open: [], cancel: []}
-  const ui = {button, status, count, stop, attributes, intervals, calls, betaLabel: true}
+  const ui = {button, status, count, stop, attributes, intervals, calls, betaLabel: true, dockerLink: true}
   runInNewContext(read('picker/picker.js'), {
     URLSearchParams,
     setInterval: (fn, ms) => intervals.push({fn, ms}),
     document: {
       hidden,
       querySelector: sel => sel === '[role=status]' ? status : sel === 'button[data-mode]' ? button : sel === '.count' ? count : sel === '.cancel' ? stop
-        : sel === '[data-cloud-beta]' ? {remove() { ui.betaLabel = false }} : assert.fail(sel),
+        : sel === '.docker' ? {remove() { ui.dockerLink = false }} : sel === '[data-cloud-beta]' ? {remove() { ui.betaLabel = false }} : assert.fail(sel),
       addEventListener() {},
     },
     window: {
@@ -66,6 +66,14 @@ test('Cloud says beta unless the main process loaded the page for production', (
     assert.equal(mountPicker({search}).betaLabel, true, search)
   }
   assert.equal(mountPicker({search: '?cloud=production'}).betaLabel, false)
+})
+
+test('Docker is only asked for when the app doesn’t bring it', () => {
+  const without = mountPicker({search: '?cloud=production'}), included = mountPicker({search: '?docker=included'})
+  assert.equal(without.dockerLink, true)
+  assert.match(without.status.textContent, /Needs Docker Desktop/)
+  assert.equal(included.dockerLink, false)
+  assert.equal(included.status.textContent, 'The first setup downloads several GB and can take a while.')
 })
 
 test('loading the screen never starts anything', async () => {

@@ -1,6 +1,6 @@
 # Azaris for desktop
 
-Open **Azaris** and choose **Get started**. The app sets up Azaris on your computer with Docker, then opens your workspace. You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) or another local Docker engine with Compose v2. The first setup downloads several GB and can take a while. The welcome screen shows how long it has run and how many steps are done, and **Cancel** stops it. What is finished is kept for the next try.
+Open **Azaris** and choose **Get started**. The app sets up Azaris on your computer with Docker, then opens your workspace. On a Mac with Apple silicon, the installed app [brings Docker itself](#docker-on-a-mac), so there is nothing else to install. On an Intel Mac, Windows or Linux, and when you build the app yourself, you need [Docker Desktop](https://www.docker.com/products/docker-desktop/) or another local Docker engine with Compose v2. The first setup downloads several GB and can take a while. The welcome screen shows how long it has run and how many steps are done, and **Cancel** stops it. What is finished is kept for the next try.
 
 A short setup follows:
 
@@ -14,7 +14,7 @@ You can leave with **Skip setup** and connect a model later in **Agent settings 
 
 The next time you open the app, it goes straight to your workspace if Azaris is still running. Otherwise choose **Get started** again. The app signs its own window in. You can also [use the same workspace in a browser](#use-it-in-a-browser). If the running workspace is older than the app, the app offers to update it and keeps your data. While it updates, the welcome screen shows the progress. If you cancel, or a download fails, the workspace you had keeps running.
 
-If setup can’t start, the welcome screen says why: Docker isn’t installed or isn’t running, it has less than 4 GB of memory, or it has no Compose. The memory limit only applies to the first setup. It also names port 3213 if another program uses it. That can be Azaris from a source checkout.
+If setup can’t start, the welcome screen says why. Where Azaris uses your own Docker: Docker isn’t installed or isn’t running, it has less than 4 GB of memory, or it has no Compose. The memory limit only applies to the first setup. It also names port 3213 if another program uses it. That can be Azaris from a source checkout.
 
 Your agents run commands and keep files on a computer of their own, a second container. If it can’t be set up, Azaris still opens, with commands and files off, and says so. Check your internet connection and free disk space. Then quit Azaris and open it again, and it offers to set the computer up.
 
@@ -157,6 +157,16 @@ The import page exists only on Cloud beta. You can export the file in the deskto
 
 The local agent stays in place. There is no ongoing sync. Chats, the memory notebook, learned facts, API keys, sign-ins, connected apps, documents, skills and schedules stay out of the file. Personal details typed into the selected text are included. Each section can hold up to 64 KiB and the JSON file can be up to 128 KiB.
 
+## Docker on a Mac
+
+If your Mac has no working Docker when you first choose **Get started**, the app starts a small Linux system of its own and runs Azaris in that. This needs macOS 13 or later, Apple silicon and the installed app. A Docker that already works is used instead, and a workspace always stays where it was set up.
+
+- **It downloads about 320 MB more** the first time.
+- **It uses 4 to 8 GB of memory at most**, a third of what your Mac has. **Azaris → Stop Azaris on This Computer…** gives it back.
+- **It keeps running when you quit the app,** so routines and channels go on. After you restart your Mac, open Azaris and choose **Start Azaris**.
+- **It can’t see your Mac’s files.** No folder is shared with it, and only Azaris’ own two ports reach your Mac.
+- **Your data is in `~/Library/Application Support/Azaris/vm`.** To back it up, stop Azaris, quit the app and copy that folder. The copy includes the key that opens your saved keys, so keep it somewhere safe. Deleting the folder deletes your agents, chats and files.
+
 ## Customize navigation
 
 Right-click a desktop page tab to move it to **More**. Right-click a page inside **More** to put it back on the top bar. Chat always stays visible. These choices are saved on the server and follow you to every browser. Use the left and right arrows to move between tabs, the up and down arrows to move through menus, and Escape to close a menu.
@@ -168,7 +178,7 @@ The desktop app connects to an existing Live workspace on port 3212 or 3210 firs
 If no workspace is running, **Get started** builds a **separate desktop Docker project**. To use an existing source checkout’s data, start that checkout before opening the app.
 
 - **Live** uses `azaris-community-desktop-live`. It reserves loopback port 3213 for the optional WhatsApp webhook. Review [connections](../integrations/README.md) and the [local trust model](../SECURITY.md) before adding credentials. Settings, chats and memory are in the volume `azaris-community-desktop-live_azaris-live-data`, and files your agents make are in `azaris-community-desktop-live_azaris-live-computer`. Saved keys are [encrypted](../SECURITY.md#live-data) with one in `azaris-community-desktop-live_azaris-live-key`. [Back up all three](hermes.md#back-up-upgrade-and-go-back), the last one in a different place.
-- **Docker services keep running after you quit**, including routines and connected channels. **Azaris → Stop Azaris on This Computer…** stops the desktop project and keeps its data. A workspace started from a checkout must be stopped from that checkout.
+- **Azaris keeps running after you quit**, including routines and connected channels. **Azaris → Stop Azaris on This Computer…** stops the desktop project and keeps its data. A workspace started from a checkout must be stopped from that checkout.
 - **The offline demo** stops when you quit the app. Closing its window leaves it running until then. Sample profiles and chats reset on quit. Preferences remain on disk. For streaming, use a dedicated OS account and only open the demo.
 
 ## Build from a Git checkout

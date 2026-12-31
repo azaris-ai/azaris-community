@@ -158,7 +158,7 @@ function presentFiles(p, parts, {built = true, exists = path => existsSync(join(
 // The main process. A test follows its requires and fails if one is missing here.
 const sources = ['app-protocol.cjs', 'app-window.cjs', 'cloud-bridge.cjs', 'cloud-notifications.cjs',
   'cloud-policy.cjs', 'cloud-preload.cjs', 'cloud-signin.cjs', 'cloud-target.cjs', 'cloud.cjs', 'identity.cjs', 'launch-guard.cjs',
-  'mac-access.cjs', 'main.cjs', 'offline-page.cjs', 'one-window.cjs', 'page-closing.cjs', 'runtime.cjs', 'updater.cjs', 'versions.cjs', 'window-state.cjs',
+  'mac-access.cjs', 'main.cjs', 'offline-page.cjs', 'one-window.cjs', 'page-closing.cjs', 'runtime.cjs', 'updater.cjs', 'versions.cjs', 'vm.cjs', 'window-state.cjs',
   'workspace-bridge.cjs', 'workspace-preload.cjs']
 
 // Electron features fixed in the program file itself. The hosting service on a

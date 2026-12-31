@@ -49,6 +49,7 @@ GO_MOD = "services/local/go.mod"
 DOCKERFILES = ("Dockerfile", "Dockerfile.live", "Dockerfile.memory")
 COMPOSE = ("compose.yaml", "compose.live.yaml", "compose.local.yaml", "compose.local-mac.yaml")
 SCRIPTS = ("scripts/local-memory.sh",)
+DESKTOP_VM = "apps/desktop/vm.cjs"
 PROVIDER_LOGOS = "apps/web/src/providers"
 MODEL_MARKS = "apps/web/public/model-vendors"
 VOICE_MODELS = "services/local/voice_models.go"
@@ -70,6 +71,7 @@ ROLES: dict[str, dict[str, str]] = {
     "golang": {"role": "Go build stage only; its standard library is compiled into the server binary"},
     "rust": {"role": "Build stage for the Buzz CLI only"},
     "ghcr.io/azaris-ai/hermes": {"role": "Published by Azaris LLC. Base of the Live images: Hermes agent runtime v1.1.1 and its Python environment, with Azaris' changes"},
+    "abiosoft/colima-core": {"role": "The desktop app's Linux VM on a Mac without Docker: Ubuntu 24.04 with Docker Engine, Compose and Buildx"},
     "nousresearch/hermes-agent": {"role": "Base of the Local image: Hermes agent runtime and its Python environment"},
     "pgvector/pgvector": {"role": "Database of the memory service, in Live and Local"},
     "ollama/ollama": {"role": "Local workspace model server"},
@@ -101,6 +103,7 @@ EVIDENCE = {
     "ghcr.io/astral-sh/uv": "[uv licenses](https://github.com/astral-sh/uv/tree/0.9.24)",
     "pgvector/pgvector": "[PostgreSQL license](https://github.com/pgvector/pgvector/blob/master/LICENSE)",
     "ollama/ollama": "[MIT](https://github.com/ollama/ollama/blob/v0.13.5/LICENSE)",
+    "abiosoft/colima-core": "[Build scripts MIT](https://github.com/abiosoft/colima-core/blob/main/LICENSE); [Ubuntu packages under their own licenses](https://ubuntu.com/legal/intellectual-property-policy); [Docker Engine Apache 2.0](https://github.com/moby/moby/blob/master/LICENSE)",
     "alpine/socat": "[GPL-2.0 with an OpenSSL exception](http://www.dest-unreach.org/socat/doc/README)",
     "ghcr.io/azaris-ai/hermes": "[MIT](https://github.com/NousResearch/hermes-agent/blob/v1.1.1/LICENSE), with a notice on Google sign-in for forks. [Sources of the GPL and LGPL parts](docs/hermes-image.md)",
     "nousresearch/hermes-agent": "[MIT](https://github.com/NousResearch/hermes-agent/blob/v0.23.5/LICENSE)",
@@ -281,6 +284,10 @@ def downloads(root: Path) -> list[dict]:
             _add(found, model.removesuffix(":latest"), "model weights", model, "Mac mode checks ID " + digest, f)
         for enc in re.findall(r"get_encoding\(e\) for e in \(([^)]*)\)", text):
             _add(found, "tiktoken", "tokenizer data", ", ".join(re.findall(r"'(\w+)'", enc)), "", f)
+    vm = read(root, DESKTOP_VM)
+    for repo, tag in RELEASE.findall(vm):
+        digest = re.search(r"imageSHA256 = '([0-9a-f]{64})'", vm)
+        _add(found, repo, "VM disk image", repo + "@" + tag, "release " + tag + (", sha256 " + digest[1][:12] + "…" if digest else ", no checksum"), DESKTOP_VM)
     for f in PINNED_MODELS:
         for repo, rev in PINNED_MODEL.findall(read(root, f)):
             _add(found, repo, "model weights", repo + "@" + rev[:12], "commit " + rev[:12] + ", sha256 per file", f)
@@ -515,7 +522,7 @@ def render(inv: dict) -> str:
         "",
         "## 2. Downloaded separately",
         "",
-        "Not in the installer or this repo. Docker, Ollama or the browser fetch these on the user's machine, under "
+        "Not in the installer or this repo. The desktop app, Docker, Ollama or the browser fetch these on the user's machine, under "
         "their own terms, when someone builds or runs Local or Live. Azaris LLC publishes the Hermes image for Live. "
         "The others come from their own publishers. The Commons Clause applies to none of them.",
         "",
