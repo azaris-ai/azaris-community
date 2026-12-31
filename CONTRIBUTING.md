@@ -1,6 +1,35 @@
 # Contributing to Azaris Community
 
-Run `make setup` and `make verify` before submitting code. To work on the web app without a server, run `npm --prefix apps/web run dev:mock`, which uses fictional data. Use fictional data for demos, screenshots and tests. Keep keys, personal data and private Cloud code out of the repository. Follow the [security policy](SECURITY.md) for sensitive reports.
+Thanks for helping. A small team reviews every change, so small and well-tested pull requests get in fastest. Following these rules doesn't guarantee a review or a merge.
+
+## What to send
+
+| Change | What to do |
+| --- | --- |
+| Bug fix, documentation fix | Open a pull request. For a larger fix, link an issue that shows the bug. |
+| Feature, new integration or AI provider, redesign, new dependency, large refactor | Open an issue first and wait for a maintainer to agree. Without that, we may close the pull request. |
+| Security problem | Report it privately. See [SECURITY.md](SECURITY.md#report-a-vulnerability). |
+
+You can also help without code: confirm a bug on the latest version, point out a duplicate, or test an open pull request and say what you saw.
+
+## Rules for a pull request
+
+These apply to drafts too.
+
+1. **One problem.** Include the tests and documentation that fix needs. Send cleanup and other fixes separately.
+2. **Show that it works.** Say what you did and what you saw. "Tests pass" is not enough.
+3. **Show UI changes in pictures.** Every UI change needs before and after screenshots in the pull request, plus a short video if it's about motion. We don't review a UI change without them.
+4. **Run the checks.** Run `make setup` once and `make verify` before you submit. Add `make check-mac` if you changed the Mac code. The [developer guide](README.md#developer-guide) has the rest.
+5. **Use made-up data** in tests, demos and screenshots. Keep keys, personal data and private Cloud code out.
+6. **Say what it costs.** Name anything that gets slower, restarts, is removed or changes by default, and anything you couldn't test.
+7. **Agree to the contributor agreement** below, in a comment.
+8. **Keep it current.** Have at most three pull requests open, and resolve conflicts with `main`. We may close one that has waited on you for 14 days. You can ask us to reopen it.
+
+## Using AI tools
+
+AI-written code is welcome. You are responsible for it: read it, run it and be able to explain it. Name the tool and model in the pull request. Coding agents must follow [AGENTS.md](AGENTS.md).
+
+Don't send bulk or unreviewed automated pull requests, issues or comments. We close them and may block the account.
 
 ## Contributor agreement v1
 

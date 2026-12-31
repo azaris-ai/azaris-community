@@ -7,6 +7,13 @@ body:
       value: |
         Do not include API keys, tokens, personal data, or private credentials.
         For security vulnerabilities, do not open a public issue—follow the process in `SECURITY.md`.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the open issues and this one is new.
+          required: true
   - type: dropdown
     id: mode
     attributes:
@@ -26,6 +33,14 @@ body:
       label: OS and environment
       description: Operating system, architecture, and how you ran Community (Docker, source checkout, or desktop build).
       placeholder: "e.g. macOS 15 arm64, Docker Desktop, make replay"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The app's version, or the commit you built from. Write "unknown" if you can't tell.
+      placeholder: "e.g. 0.8.0"
     validations:
       required: true
   - type: textarea
