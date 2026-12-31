@@ -1,18 +1,25 @@
-import { Cloud, Monitor } from "lucide-react";
+"use client";
 
+import { useRef, useState } from "react";
+import { Check, ChevronsUpDown, Cloud, Monitor } from "lucide-react";
+
+import { Menu, MenuItem } from "@/app/_components/ui/menu";
+import { OverlaysOnBody } from "@/app/_components/ui/overlay-host";
 import { cn } from "@/lib/utils";
 
-// The desktop app has two places in one window: the workspace on this computer
-// and Azaris Cloud. This is the switch between them, at the foot of Cloud's
-// sidebar. Community has Cloud in its account menu instead. In a browser there
-// is nothing to switch, so it isn't drawn.
+// The desktop app has two servers in one window: this computer and Azaris
+// Cloud. This is the menu of them, above Integrations at the foot of both
+// sidebars. In a browser there is nothing to switch, so it isn't drawn.
 
 export type Place = "computer" | "cloud";
 
-const PLACES = [
-  { id: "computer", label: "Local", name: "This computer", icon: Monitor },
-  { id: "cloud", label: "Cloud", name: "Azaris Cloud", icon: Cloud },
-] as const;
+function places() {
+  const mac = /Mac/.test(navigator.userAgent);
+  return [
+    { id: "computer", name: mac ? "This Mac" : "This computer", note: "Agents that run here", icon: Monitor },
+    { id: "cloud", name: "Azaris Cloud", note: "Agents that are always on", icon: Cloud },
+  ] as const;
+}
 
 export function PlaceSwitch({
   current,
@@ -20,45 +27,80 @@ export function PlaceSwitch({
   compact = false,
 }: {
   current: Place;
-  /** Goes to the other place. Picking the one already open does nothing. */
+  /** Goes to the other place. Picking the one already open only closes the menu. */
   onSwitch: () => void;
-  /** Icons only, under the faces. */
+  /** Icon only, under the faces. */
   compact?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLButtonElement>(null);
+  const servers = places();
+  const { name, icon: Icon } = servers.find((s) => s.id === current)!;
   return (
-    <div
-      role="group"
-      aria-label="Where you are working"
-      className={cn(
-        "flex shrink-0 gap-0.5 rounded-xl bg-background/60 p-1",
-        compact ? "flex-col" : "mb-1.5 w-full",
-      )}
-    >
-      {PLACES.map(({ id, label, name, icon: Icon }) => {
-        const here = id === current;
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={here}
-            aria-label={`${label}: ${name}`}
-            title={name}
-            onClick={() => {
-              if (!here) onSwitch();
-            }}
-            className={cn(
-              "flex h-8 items-center justify-center gap-1.5 rounded-lg text-[12.5px] font-medium transition-colors",
-              compact ? "w-8" : "flex-1 px-2",
-              here
-                ? "cursor-default bg-foreground/[0.09] text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Icon className="size-4 shrink-0" />
-            {!compact && label}
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-label={`Server: ${name}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={compact ? name : undefined}
+        className={cn(
+          "flex shrink-0 items-center rounded-xl text-[13px] font-medium transition-colors",
+          compact ? "size-10 justify-center" : "w-full gap-2.5 p-2 text-left",
+          open
+            ? "bg-foreground/[0.09] text-foreground"
+            : "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+        )}
+      >
+        <span className={cn("flex shrink-0 items-center justify-center", !compact && "size-8")}>
+          <Icon className="size-4.5" />
+        </span>
+        {!compact && (
+          <>
+            <span className="min-w-0 flex-1 truncate">{name}</span>
+            <ChevronsUpDown className="size-3.5 shrink-0" />
+          </>
+        )}
+      </button>
+      {/* On the body: the narrow sidebar is slimmer than the menu. */}
+      <OverlaysOnBody.Provider value>
+        <Menu
+          open={open}
+          onOpenChange={setOpen}
+          anchorRef={anchor}
+          side="top"
+          className="w-64"
+          aria-label="Servers"
+        >
+          {servers.map((server) => {
+            const here = server.id === current;
+            return (
+              <MenuItem
+                key={server.id}
+                role="menuitemradio"
+                aria-checked={here}
+                icon={<server.icon />}
+                onSelect={() => {
+                  setOpen(false);
+                  if (!here) onSwitch();
+                }}
+              >
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-foreground">{server.name}</span>
+                    <span className="block truncate text-[11.5px] font-normal text-muted-foreground">
+                      {server.note}
+                    </span>
+                  </span>
+                  {here && <Check className="size-4 shrink-0 text-primary" />}
+                </span>
+              </MenuItem>
+            );
+          })}
+        </Menu>
+      </OverlaysOnBody.Provider>
+    </>
   );
 }

@@ -60,14 +60,14 @@ In a regular browser, the switcher above **Integrations** in the Agents sidebar 
 
 Community works without a Cloud subscription. A paid Cloud plan can keep hosted agents running while your computer is off. Opening Cloud leaves Local, Live and Replay as they were. Your local agents, chats, files, memory, schedules and provider keys stay separate. Anything you enter in Cloud goes to the hosted service.
 
-1. Choose **Use Azaris Cloud** on the welcome screen. You can also use the **Cloud** menu, or choose **Azaris Cloud** in the account menu at the bottom of the sidebar. **azaris.ai** opens in the app’s window, in place of your workspace. The app asks first, once. Check which account you are using before continuing.
+1. Choose **Use Azaris Cloud** on the welcome screen. You can also use the **Cloud** menu, or choose **Azaris Cloud** in the menu of servers above **Integrations** in the sidebar. **azaris.ai** opens in the app’s window, in place of your workspace. The app asks first, once. Check which account you are using before continuing.
 2. Enter an email and password in Cloud, or choose Google or Apple. Browser sign-in requires an installed Azaris app, or `make desktop` on a Mac. Sign in with your default browser, check the account on the consent screen and continue to Azaris Community. Confirm the account again in Cloud. Only accept a request you started on this computer. If the handoff expires, start again. It lasts ten minutes, or 15 in the official Mac app.
 3. Choose **Plans and billing** to review the hosted offer or manage an existing subscription. Creating an account may take you through onboarding first. Stripe handles checkout. Review the amount, renewal terms and account before confirming. Keep sign-in, account details and billing off stream.
 4. Choose **Cloud → Clear Cloud sign-in on this computer** to close Cloud and clear the saved session. This leaves your browser signed in and your subscription active. Manage cancellation through the hosted billing page.
 
 ### Switch between Cloud and this computer
 
-To go to Cloud, open the account menu at the bottom of the sidebar and choose **Azaris Cloud**. To come back, choose **Local** in the switch at the bottom of Cloud’s sidebar. Cloud’s sign-in and setup screens have **This computer** beside the logo, and the page you see when Cloud can’t be reached has **Use this computer**.
+The menu above **Integrations**, at the bottom of the sidebar, shows where you are: **This Mac** (**This computer** on Windows and Linux) or **Azaris Cloud**. Open it to switch. It is in the same place in Cloud’s sidebar. Cloud’s sign-in and setup screens have **This computer** beside the logo, and the page you see when Cloud can’t be reached has **Use this computer**.
 
 The menu bar has both too: **Cloud → Open Azaris Cloud** and **Cloud → Use Azaris on This Computer**.
 

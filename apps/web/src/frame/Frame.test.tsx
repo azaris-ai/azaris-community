@@ -418,22 +418,32 @@ it('says why an agent with no AI model does not start', async () => {
 
 const workspaces = () => page.querySelector('[aria-label^="Switch workspace"]')
 
-it.each(['wide', 'rail', 'phone'] as const)('has Cloud in the account menu in the desktop app, and no switch in the sidebar (%s)', async width => {
-  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Electron/44')
+it.each(['wide', 'rail', 'phone'] as const)('has the menu of servers above Integrations in the desktop app (%s)', async width => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh Electron/44')
   const popup = vi.spyOn(window, 'open').mockReturnValue(null)
   await show('/', { mode: 'managed' }, width === 'phone' ? 'phone' : 'wide')
   if (width === 'rail') await act(async () => setSidebarLayout('rail'))
-  await click('Account')
-  expect(menu()).toEqual(['Settings', 'Usage', 'Azaris Cloud', 'Send feedback'])
+  const servers = () => [...document.querySelectorAll<HTMLElement>('[role=menu][aria-label=Servers] [role=menuitemradio]')]
+  const button = await until(() => page.querySelector('[aria-label="Server: This Mac"]'))
+  expect(button.nextElementSibling!.textContent || button.nextElementSibling!.getAttribute('aria-label')).toBe('Integrations')
   expect(workspaces()).toBeNull()
-  expect(page.querySelector('[role=group][aria-label="Where you are working"]')).toBeNull()
-  await click('Azaris Cloud')
+  await click('Server: This Mac')
+  expect(servers().map(s => [s.querySelector('.block')!.textContent, s.getAttribute('aria-checked')]))
+    .toEqual([['This Mac', 'true'], ['Azaris Cloud', 'false']])
+  // The one already open only closes the menu.
+  await click(servers()[0])
+  expect(servers()).toEqual([])
+  expect(popup).not.toHaveBeenCalled()
+  await click('Server: This Mac')
+  await click(servers()[1])
   expect(popup).toHaveBeenCalledExactlyOnceWith('/__azaris/cloud/app', '_blank', 'noopener,noreferrer')
-  expect(menu()).toEqual([])
+  expect(servers()).toEqual([])
+  await click('Account')
+  expect(menu()).toEqual(['Settings', 'Usage', 'Send feedback'])
   vi.restoreAllMocks()
 })
 
-it('keeps the menu of workspaces in a browser, and Cloud out of the account menu', async () => {
+it('keeps the menu of workspaces in a browser', async () => {
   await show('/app/chat/default', { mode: 'managed' })
   expect(workspaces()).not.toBeNull()
   await click('Account')

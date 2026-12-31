@@ -181,7 +181,7 @@ function MenuSurface({
   // the trigger gets the focus back when it is dismissed. Not when an item is
   // chosen: that may open a dialog.
   const takesFocus = React.useContext(OverlaysOnBody) && role === "menu";
-  const items = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+  const items = () => [...(ref.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)') ?? [])];
   React.useLayoutEffect(() => {
     if (!takesFocus) return;
     // Without scrolling, which would close it.
