@@ -104,6 +104,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.serveReturn(w, r)
 		return
 	}
+	if r.URL.Path == accountReturn {
+		s.serveAccountReturn(w, r)
+		return
+	}
 	if r.URL.Path == chatgptCallback {
 		s.serveChatGPTReturn(w, r)
 		return

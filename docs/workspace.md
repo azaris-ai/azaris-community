@@ -79,6 +79,14 @@ So that we know how many people use Azaris, each Live workspace sends `https://a
 
 Nothing is sent until Azaris has shown you a note about it, during setup or above your chat. To turn it off, use the link in that note or **Settings → Account → Count this workspace**. Setting `DO_NOT_TRACK=1` where you run `make live` or start the app turns it off too. The demo, the private local version and workspaces on an external gateway never send it. The code is in [`count.go`](../services/local/count.go).
 
+## Your Azaris account
+
+You don’t need an account, and nothing is held back without one. If you want one, it’s free: choose **Create account or sign in** at the end of setup or in **Settings → Account**. It’s the same kind of account Azaris Cloud uses, so you can move there later without signing up again.
+
+You sign in on azaris.ai in your own browser, which then comes back to `127.0.0.1`. Your workspace gets your account’s ID and email address and keeps them in `account.json` in its data. It gets no password or token, so it can’t open your Azaris Cloud. Azaris keeps your account, the date you first used it here, whether you already used Cloud, and whether you made the account for this app. Your agents, chats, files and keys are not sent, and the daily count is never linked to your account.
+
+Azaris works offline when you’re signed in. **Sign out of Azaris account** removes the account from this computer. It doesn’t delete the account or anything in your workspace. The demo, the private local version and workspaces on an external gateway have no account. The code is in [`account.go`](../services/local/account.go).
+
 ## Open it from your phone or another computer
 
 Azaris answers only on the machine it runs on. It opens no port to your network and refuses any address other than `127.0.0.1` or `localhost`, so a reverse proxy or a public tunnel won’t work. To reach it from somewhere else, forward the port over SSH. The connection stays private and nothing changes in Azaris.

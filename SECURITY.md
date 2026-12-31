@@ -26,6 +26,10 @@ Only official Mac releases check for updates. Checking contacts the download hos
 
 A Live workspace sends azaris.ai one anonymous message a day, after it has shown the owner a note about it. [What it holds and how to turn it off](docs/workspace.md#the-daily-count). Replay, Local and external gateways send none.
 
+### The optional account
+
+Signing in to an Azaris account happens on azaris.ai in your browser, which returns to this server on `127.0.0.1` with a one-time code. The code works only with a secret this server keeps in memory. The server then stores the account’s ID and email address, and no token. [What it is for and what Azaris keeps](docs/workspace.md#your-azaris-account).
+
 ### Cloud sign-in
 
 Azaris Cloud, on beta or production, runs in a dedicated Electron session. Its pages have no Node access and no way into your local workspaces. A small preload script gives Cloud’s own top-level page a way to switch the window back to your workspace. On a Mac it also gives the page the app version, its update status, notifications and the offer to turn on [Mac access](#mac-access). Switching back only shows what you already have open or starts it as the menu does, and tells the page nothing about it. Checkout pages, frames and preview windows get none of it. Cloud and your local workspace share the app’s window, but not a page: each is a separate sandboxed web view with its own session, process and preload script, and only one shows at a time. The desktop client does not read or copy local profiles to sign you in. Cloud works like a browser tab: it can use the microphone after you allow it, show notifications, save downloads through the normal dialog and open links in your default browser. It cannot load addresses on this computer or your private network, use the camera or screen, or read the clipboard. It opens only fixed Cloud destinations after a user action. Cloud uses hosted authentication and billing. The Cloud session can stay signed in across restarts.

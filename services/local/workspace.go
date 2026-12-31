@@ -93,6 +93,7 @@ func (s *server) configureManaged(ctx context.Context, dir string, port int) err
 			return err
 		}
 		s.agents.count.open(ctx, filepath.Join(dir, managedStateDir))
+		s.agents.account.open(filepath.Join(dir, managedStateDir))
 	}
 	entries, ownSocket := map[string]any{}, ""
 	if !offline {

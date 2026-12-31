@@ -1,3 +1,4 @@
+import type { Account } from '../app/account'
 import type { Count } from '../app/count'
 import { catalog, mockApps, sampleApps, type AppsMock } from './apps'
 import type { VoiceInfo } from '../app/voice/voice'
@@ -18,6 +19,8 @@ type Turn = { events: TurnEvent[]; step?: Step; listeners: Set<(event: TurnEvent
 type Reply = { text: string; steps?: (Partial<Step> & { say?: string })[]; ask?: Partial<Step> } & Pick<Message, 'files' | 'suggestions' | 'error' | 'model'>
 
 export type MockOptions = {
+  /** The optional Azaris account. Signing in is done at once here. */
+  account?: Partial<Account>
   /** The anonymous daily count, seen and on unless this says otherwise. */
   count?: Partial<Count>
   /** Docker has no memory left for another agent. */
@@ -83,6 +86,7 @@ export function createMock(options: MockOptions = {}) {
   const reply = options.reply ?? ((message): Reply => ({ text: `You said: ${message}` }))
   let agents: Agent[] = options.agents ?? [{ id: 'default', name: 'Atlas', color: '#3868ee', ...(!configured && { new: true }) }]
   let preferences = options.preferences ?? {}, revision = 0
+  let account: Account = { available: true, ...options.account }
   let count = { available: true, on: true, shown: true, never: false, ...options.count }
   let owner: { name: string; timeZone: string; zoneChosen?: boolean } = { name: '', timeZone: '', ...options.settings?.owner }
   const chats = new Map<string, Map<string, Chat>>()
@@ -282,6 +286,11 @@ export function createMock(options: MockOptions = {}) {
       case '/api/voice/hear': return json({ text: options.voice?.hears?.shift() ?? 'What is on my calendar tomorrow?' })
       case '/api/voice/tidy': return json({ text: options.voice?.tidied ?? body.text })
       case '/api/voice/speak': return new Response(silence(), { headers: { 'Content-Type': 'audio/wav' } })
+      case '/api/account': {
+        if (!post) return json(account)
+        account = { available: true, ...(body.action === 'signin' && { email: 'owner@example.com' }) }
+        return json(body.action === 'signin' ? { available: true, url: 'https://azaris.ai/desktop/signin?s=mock' } : account)
+      }
       case '/api/count': {
         if (post) count = { ...count, ...('on' in body && { on: body.on }), shown: count.shown || !!body.shown }
         return json(count)

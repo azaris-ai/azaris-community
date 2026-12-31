@@ -131,7 +131,7 @@ function Workspace() {
     {account && <AccountFrame title={pageInfo(route.page).label} back={under.current?.page === 'chat' && (!narrow || under.current.phone === 'workspace') ? 'Back to ' + agent.name : 'Back'} onBack={leaveAccount}>
       <Screen id={route.page} agent={agent.id}/>
     </AccountFrame>}
-    <ErrorBoundary><Suspense fallback={null}>{['channels', 'tools'].includes(readProgress()?.step ?? '') && <SetupWindows/>}</Suspense></ErrorBoundary>
+    <ErrorBoundary><Suspense fallback={null}>{['channels', 'tools', 'account'].includes(readProgress()?.step ?? '') && <SetupWindows/>}</Suspense></ErrorBoundary>
     <ErrorBoundary><Overlays/></ErrorBoundary>
   </>
 }

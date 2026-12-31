@@ -8,7 +8,7 @@ A short setup follows:
 2. **Which AI do you already pay for?** Sign in to a ChatGPT, Claude or Grok plan, or to more than one, or [use an API key](models.md).
 3. **Your agent wakes up.** The app opens by itself, and your agent says hello in its first chat. That first message uses your plan or key.
 
-Two windows then ask where you want to text your agent and which apps it may use. Both can be skipped. You find the same choices later under **Ways to talk** and **Integrations**.
+Three windows then ask where you want to text your agent, which apps it may use, and whether you want a free [Azaris account](workspace.md#your-azaris-account). All can be skipped. You find the same choices later under **Ways to talk**, **Integrations** and **Settings → Account**.
 
 You can leave with **Skip setup** and connect a model later in **Agent settings → AI model**. If you close the app partway through, setup continues where you left off. Provider links open in your default browser. If an integration asks for a return address, paste it into that integration’s original setup form.
 

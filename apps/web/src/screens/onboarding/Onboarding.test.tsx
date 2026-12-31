@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { resetAccountForTests } from '../../app/account'
 import { getState, startStore } from '../../app/store'
 import { Frame } from '../../frame/Frame'
 import { click, find, page, render, start, stop, type, unmount, until } from '../../mock/testing'
@@ -14,7 +15,7 @@ async function open(options: MockOptions = {}) {
   render(<Frame/>)
 }
 beforeEach(() => localStorage.clear())
-afterEach(() => { unmount(); stop() })
+afterEach(() => { unmount(); stop(); resetAccountForTests() })
 const fresh: MockOptions = { configured: false }
 const dialog = () => document.querySelector('[role=dialog] h2')?.textContent
 const heading = () => document.querySelector('.ob h1')?.textContent
@@ -42,9 +43,40 @@ it('goes from a name to a connected agent that speaks first, then the two window
   expect(server.calls.filter(c => c.path === '/api/chats/welcome')).toHaveLength(1)
   await click('Skip for now')
   await until(() => dialog() === 'What should Maple work with?')
+  await click('Skip for now')
+  await until(() => dialog() === 'Create a free account?')
   await click(/^(Skip and finish|Finish)/)
   await until(() => !document.querySelector('[role=dialog]'))
   expect(readProgress()).toEqual({ step: 'done' })
+  expect(server.calls.filter(c => c.path === '/api/account' && c.body)).toEqual([])
+})
+
+it('signs in from the last window, and leaves it out where there is nothing to ask', async () => {
+  const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+  saveProgress('account')
+  await open()
+  saveProgress('account')
+  unmount()
+  render(<Frame/>)
+  await until(() => dialog() === 'Create a free account?')
+  await click('Create account or sign in')
+  await until(() => dialog() === 'You’re signed in')
+  expect(opened).toHaveBeenCalledWith('https://azaris.ai/desktop/signin?s=mock', '_blank', 'noopener,noreferrer')
+  await click('Finish')
+  expect(readProgress()).toEqual({ step: 'done' })
+  opened.mockRestore()
+  unmount(); stop(); resetAccountForTests()
+  for (const account of [{ available: false }, { email: 'owner@example.com' }]) {
+    localStorage.clear()
+    saveProgress('account')
+    await open({ account })
+    saveProgress('account')
+    unmount()
+    render(<Frame/>)
+    await until(() => readProgress()?.step === 'done')
+    expect(dialog()).toBeUndefined()
+    unmount(); stop(); resetAccountForTests()
+  }
 })
 
 it('opens an app’s card over the window, and hands a search to the other one', async () => {
@@ -111,7 +143,7 @@ it('starts only for a fresh main agent and goes on where it was left', () => {
   expect(startingStep({ ...at, configured: true })).toBe('start')
   saveProgress('start')
   expect(startingStep(at)).toBe('model')
-  for (const step of ['channels', 'tools', 'done'] as const) {
+  for (const step of ['channels', 'tools', 'account', 'done'] as const) {
     saveProgress(step)
     expect(startingStep(at)).toBeUndefined()
   }

@@ -11,6 +11,7 @@ import { useOwner } from '../../app/owner'
 import { useStore } from '../../app/store'
 import { useVoice } from '../../app/voice/voice'
 import { toastError } from '../../ui'
+import { AccountCard } from './AccountCard'
 import { AppUpdatesCard } from './AppUpdatesCard'
 import { isElectronDesktop } from './CloudAccess'
 import { CountCard } from './CountCard'
@@ -47,8 +48,8 @@ export default function SettingsScreen() {
     ...managed ? [{ id: 'computer', label: 'Your computer', icon: LaptopMinimal, blurb: 'Your files, apps and screen on this Mac, for your agents.', content: <ComputerCard/>, lazy: true }] : [],
     ...channel ? [{ id: 'updates', label: 'App updates', icon: Download, blurb: 'Your version of the Azaris app, and which updates it gets.',
       summary: { label: channel.nightly ? 'Nightly' : 'Regular', missing: false }, content: <AppUpdatesCard channel={channel}/> }] : [],
-    { id: 'account', label: 'Account', icon: UserRound, blurb: managed ? 'Your name, the anonymous count, licenses and support.' : 'Licenses and support.',
-      content: <div className="space-y-6">{managed && <OwnerName/>}{managed && <CountCard/>}<LinksPanel title="Licenses and support" links={links}/></div> },
+    { id: 'account', label: 'Account', icon: UserRound, blurb: managed ? 'Your name, your Azaris account, the anonymous count, licenses and support.' : 'Licenses and support.',
+      content: <div className="space-y-6">{managed && <OwnerName/>}{managed && <AccountCard/>}{managed && <CountCard/>}<LinksPanel title="Licenses and support" links={links}/></div> },
   ]
   const [section, setSection] = useSectionHash(sections.map(s => s.id), 'time-zone')
   return <div className="tw h-full"><SettingsFrame prefix="account" label="Settings sections" name={name} suffix=", account settings" status="On this computer"

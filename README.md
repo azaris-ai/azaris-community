@@ -119,6 +119,8 @@ AI agents make mistakes, and a web page, document or message can mislead them. I
 
 **What Azaris sends us:** once a day, a Live workspace sends one anonymous message so we can count how many are in use. It holds the version, Mac, Windows or Linux, whether the desktop app runs it, and whether it’s the first message this week, this month or ever. It has no ID and never includes your name, chats, files or keys. Turn it off during setup, in **Settings → Account**, or with `DO_NOT_TRACK=1`. [More about the count](docs/workspace.md#the-daily-count)
 
+**An account is optional.** Azaris works the same without one. If you create one or sign in, we learn your email address and that you use the app. The count stays anonymous and is never linked to your account. [More about the account](docs/workspace.md#your-azaris-account)
+
 Azaris Community comes as is, without a warranty. Sections 7 and 8 of the [license](LICENSE) have the details. Read [what protects you and what doesn’t](SECURITY.md) before you connect real accounts.
 
 ## If something goes wrong

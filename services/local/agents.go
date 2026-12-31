@@ -97,9 +97,10 @@ type agentRegistry struct {
 	dir   string
 	ctx   context.Context
 	// Unix users and the agents' computer; nil when everything runs as one user.
-	places *agentPlaces
-	owner  ownerStore
-	count  counter // tells azaris.ai once a day that this workspace is in use
+	places  *agentPlaces
+	owner   ownerStore
+	count   counter      // tells azaris.ai once a day that this workspace is in use
+	account accountStore // the owner's optional Azaris account
 
 	preferences preferenceStore
 	pictures    pictures
