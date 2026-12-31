@@ -56,7 +56,7 @@ const pickerURL = pageURL('picker',Object.keys(pickerSays).length ? pickerSays :
 const backLabel = 'Use Azaris on This Computer'
 const cloudIntents = ['app','signin','signup','upgrade','import']
 // The picker names an action, not an address.
-const pickerCloudLinks = new Map(['signin'].map(id => [pickerURL+'#cloud/'+id,id]))
+const pickerCloudLinks = new Map(['signup','signin'].map(id => [pickerURL+'#cloud/'+id,id]))
 const dockerDownload = 'https://www.docker.com/products/docker-desktop/'
 const stateDir = join(app.getPath('userData'),'local')
 const label = {local:'Local',live:'Live',replay:'Replay'}
@@ -231,6 +231,12 @@ async function knowsCloud() {
   try { return signedInWith(await session.fromPartition(cloudPartition).cookies.get({url:target.origin})) } catch { return true }
 }
 
+// Someone who already has a Cloud session, or is in the middle of signing in,
+// goes on there instead of to an empty sign-up form.
+async function cloudFromPicker(intent) {
+  return openCloud(intent === 'signup' && await knowsCloud() ? 'signin' : intent)
+}
+
 // azarisDesktop.cloud on a workspace's page (workspace-bridge.cjs). Its upgrade
 // screen says what Cloud is, so opening Cloud from there isn't asked about again.
 function cloudForPage(win, name, intent) {
@@ -292,7 +298,7 @@ function pickerPage() {
   picker = shown.page('picker',{title:'Azaris', webPreferences:prefs})
   picker.webContents.setWindowOpenHandler(({url}) => {
     const intent = pickerCloudLinks.get(url)
-    if (intent) void openCloud(intent)
+    if (intent) void cloudFromPicker(intent)
     else if (url === dockerDownload) void shell.openExternal(dockerDownload).catch(() =>
       dialog.showErrorBox('Could not open your browser', 'Go to '+dockerDownload))
     return {action:'deny'}

@@ -47,7 +47,7 @@ function mountPicker({check = async () => 'setup', open = async () => ({}), canc
   return ui
 }
 
-test('the welcome screen offers one workspace, Docker and a mention of Cloud under a strict CSP', () => {
+test('the welcome screen offers one workspace, Docker and a Cloud account under a strict CSP', () => {
   const html = read('picker/index.html')
   const css = read('picker/style.css')
   assert.ok(html.includes('content="default-src \'none\'; style-src \'self\'; img-src \'self\'; script-src \'self\'"'))
@@ -56,7 +56,7 @@ test('the welcome screen offers one workspace, Docker and a mention of Cloud und
   assert.deepEqual([...html.matchAll(/data-mode="([^"]+)"/g)].map(m => m[1]), ['live'])
   assert.doesNotMatch(html, /replay|\blocal\b/i)
   assert.deepEqual([...html.matchAll(/<a\b[^>]*href="([^"]+)" target="_blank" rel="noopener noreferrer"/g)].map(m => m[1]),
-    ['https://www.docker.com/products/docker-desktop/', '#cloud/signin'])
+    ['https://www.docker.com/products/docker-desktop/', '#cloud/signup', '#cloud/signin'])
   assert.ok(html.includes('role="status" aria-live="polite"'))
   for (const rule of ['color-scheme: dark', 'prefers-reduced-motion: reduce', ':focus-visible']) assert.ok(css.includes(rule))
 })

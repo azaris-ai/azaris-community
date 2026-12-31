@@ -222,15 +222,30 @@ test('Cloud is lazy, separate from local launches and only takes fixed picker li
   assert.deepEqual(cloud.origins,[])
   assert.equal(picker.popup(pickerLink(picker,'upgrade')),'deny')
   assert.deepEqual(cloud.origins,[])
-  for (const id of ['signin']) {
+  for (const id of ['signup','signin']) {
     assert.ok(read('picker/index.html').includes('href="#cloud/'+id+'"'))
     assert.equal(picker.popup(pickerLink(picker,id)),'deny')
     await tick()
   }
   assert.deepEqual(cloud.origins,[beta])
-  assert.deepEqual(cloud.opened,['signin'])
+  assert.deepEqual(cloud.opened,['signup','signin'])
   assert.deepEqual(external,[])
   assert.deepEqual(started,[])
+})
+
+test('the welcome screen signs a new person up, and takes a signed-in one to their Cloud',async () => {
+  const {windows,cloud,cookies} = harness()
+  const [picker] = windows
+  picker.popup(pickerLink(picker,'signup'))
+  await tick()
+  // They closed the form without an account, so they can still make one.
+  picker.popup(pickerLink(picker,'signup'))
+  await tick()
+  assert.deepEqual(cloud.opened,['signup','signup'])
+  cookies.push('sb-abc-auth-token')
+  picker.popup(pickerLink(picker,'signup'))
+  await tick()
+  assert.deepEqual(cloud.opened,['signup','signup','signin'])
 })
 
 test('local renderer may request a Cloud action but cannot supply a URL, user data or a checkout',async () => {
