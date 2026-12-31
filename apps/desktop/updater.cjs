@@ -133,6 +133,7 @@ function createUpdater(deps) {
   let announced
   let firstTimer, everyTimer
   let readyAt = null, lastCheck = 0
+  let looking = null // The last check, for what it is still downloading.
   const prefs = status.ok ? readPrefs() : {}
   let automatic = status.ok && prefs.automatic !== false
   let nightly = status.ok && prefs.nightly === true
@@ -239,7 +240,8 @@ function createUpdater(deps) {
     manual = asked
     lastCheck = d.now()
     try {
-      const result = await u.checkForUpdates()
+      looking = u.checkForUpdates()
+      const result = await looking
       void result?.downloadPromise?.catch?.(err => d.log('update download failed: '+errorMessage(err)))
     } catch (err) {
       // The 'error' event usually reports this already.
@@ -344,6 +346,17 @@ function createUpdater(deps) {
     d.onChange(state)
   }
 
+  // A download of the other kind stops. One that is done can't be taken back:
+  // macOS already has it, and installs it when the app quits.
+  async function dropDownload() {
+    const result = await Promise.resolve(looking).catch(() => null)
+    if (state.kind !== 'downloading') return
+    result?.cancellationToken?.cancel()
+    // electron-updater hands out the old download until it has ended.
+    await result?.downloadPromise?.catch(() => {})
+    if (state.kind === 'downloading') set({kind:'idle'})
+  }
+
   /** The menu item, and the switch in Settings. Turning it on asks first, and
    * looks for one right away. */
   async function chooseNightly(on) {
@@ -355,7 +368,12 @@ function createUpdater(deps) {
   async function askNightly(on) {
     if (!on) {
       setNightly(false)
-      await info('Nightly updates are off','You keep Azaris '+app.getVersion()+' until a regular update is newer.')
+      await dropDownload()
+      const waiting = state.kind === 'ready'
+      if (!waiting && automatic) void check()
+      await info('Nightly updates are off',waiting
+        ? 'Azaris '+state.version+' is already downloaded and installs when you quit. After that you only get regular updates.'
+        : 'You keep Azaris '+app.getVersion()+' until a regular update is newer.')
       return
     }
     const {response} = await dialog.showMessageBox({type:'question', message:'Get nightly updates?',
@@ -364,7 +382,10 @@ function createUpdater(deps) {
       buttons:['Get Nightly Updates','Cancel'], defaultId:1, cancelId:1})
     if (response !== 0) { d.onChange(state); return } // Redraws the menu without the tick.
     setNightly(true)
-    void check({manual:true})
+    await dropDownload()
+    if (state.kind === 'ready') {
+      await info('Nightly updates are on','Azaris '+state.version+' is already downloaded and installs when you quit. Nightly updates follow after that.')
+    } else void check({manual:true})
   }
 
   return {

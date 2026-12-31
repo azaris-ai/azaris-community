@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { Desktop, UpdateChannel } from '../../app/desktop'
+import type { Desktop, DesktopUpdate, UpdateChannel } from '../../app/desktop'
 import { openAgent } from '../../app/openChat'
 import { closeOverlay } from '../../app/overlays'
 import { navigate } from '../../app/router'
@@ -380,6 +380,29 @@ it('tells an owner who set up earlier about the count once, and keeps its switch
   await until(() => posts('/api/count').length === 2)
   expect(posts('/api/count').at(-1)).toEqual({ on: false, shown: true })
   await until(() => find('Count this workspace')?.getAttribute('aria-checked') === 'false')
+})
+
+it('names the version an update brings, and restarts into it', async () => {
+  const listeners = new Set<(update: DesktopUpdate) => void>()
+  const tell = (update: DesktopUpdate) => act(() => listeners.forEach(listener => listener(update)))
+  const install = vi.fn(async () => true)
+  window.azarisDesktop = {
+    updates: { get: async () => ({ kind: 'none' }), onChange: callback => { listeners.add(callback); return () => { listeners.delete(callback) } }, install,
+      channel: async () => ({ version: '0.9.0-nightly.41', nightly: true }), onChannel: () => () => {} },
+    notifications: { show: async () => true, onClick: () => () => {}, setBadge: async () => {} },
+  } satisfies Desktop
+  try {
+    await open('/app/settings#updates')
+    await says('Azaris 0.9.0-nightly.41')
+    expect(document.body.textContent).not.toContain('Restart to update')
+    tell({ kind: 'downloading', version: '0.9.0-nightly.42', percent: 40 })
+    await says('Downloading Azaris 0.9.0-nightly.42')
+    await says('40% done')
+    tell({ kind: 'ready', version: '0.9.0-nightly.42' })
+    await says('Azaris 0.9.0-nightly.42 is ready')
+    await click('Restart to update')
+    expect(install).toHaveBeenCalledOnce()
+  } finally { delete window.azarisDesktop }
 })
 
 it('switches between regular and nightly updates in the app, and has no such section in a browser', async () => {
