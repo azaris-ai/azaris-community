@@ -6,6 +6,7 @@ body:
     attributes:
       value: |
         Leave out API keys, credentials, and personal information.
+        Want to build it yourself? Say so, and wait for a maintainer to agree before you start.
   - type: dropdown
     id: area
     attributes:

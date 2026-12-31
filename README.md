@@ -213,7 +213,7 @@ To run one part, use `go test ./...` in `services/local`, or `npm test` in `apps
 
 ## Send a change
 
-1. For a large change, open an issue first.
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md). Bug fixes are welcome. For a feature, open an issue first and wait for a yes. Coding agents follow [AGENTS.md](AGENTS.md).
 2. Put a screen both apps use in `apps/web/shared`, with its test beside it. [Shared UI](docs/shared-ui.md) explains the split.
 3. Use fictional data in tests, demos and screenshots.
 4. Run `make verify`, and `make check-mac` if you changed the Mac code.
