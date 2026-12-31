@@ -1,7 +1,10 @@
 "use client";
 
-import { Fragment,
+import {
+  createContext,
+  Fragment,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -68,7 +71,7 @@ import { toolDisplayName, toolIcon, type ToolLucide } from "@/lib/tool-icons";
 import { donePhrase, isPlumbingTool, runningPhrase, shownLabel } from "@/lib/tool-narration";
 import { splitThought } from "@/lib/thinking";
 import { groupTrace, splitByToolCalls, type SegmentGroup } from "@/lib/chat-segments";
-import { foldWork, formatElapsed, settledItems, workSummary, type TraceItem } from "@/lib/reply-work";
+import { briefWork, foldWork, formatElapsed, workSummary, type TraceItem } from "@/lib/reply-work";
 import { PlanCard } from "@/app/_components/plan-card";
 import { matchingCommands, type SlashCommand } from "@/lib/slash-commands";
 import { Markdown, MarkdownLink } from "@/app/_components/markdown";
@@ -132,11 +135,12 @@ function formatMessageTime(at?: number): string | null {
  * text, while it is thinking, and while a tool runs — including a tool
  * phase that follows text, which used to leave a silent bubble for minutes.
  * Once the final text is streaming with nothing else going on, the text is
- * the status.
+ * the status. Beside a task list the status stays put until the reply is
+ * over: the list stands under the text, which leaves the end of it bare.
  */
 function turnBusy(m: ChatMessage): boolean {
   if (m.role !== "assistant" || !m.streaming) return false;
-  if (m.longRunning || m.notice) return true;
+  if (m.longRunning || m.notice || m.plan?.length) return true;
   if (m.content.length === 0 || m.lastEvent === "reasoning") return true;
   return (m.toolCalls ?? []).some((c) => c.status === "running");
 }
@@ -399,6 +403,8 @@ export function ChatContent({
   // How tall it was when older messages were asked for; 0 when none are.
   const heightBefore = useRef(0);
 
+  const following = useCallback(() => stickRef.current && !fingerDown.current, []);
+
   const toEnd = useCallback((el: HTMLElement) => {
     el.scrollTop = el.scrollHeight;
     lastTop.current = el.scrollTop;
@@ -521,21 +527,23 @@ export function ChatContent({
           <ChatLoading agent={agent ?? { id: agentId, name: agentName }} />
         ) : hasMessages ? (
           <div className={cn(fadeIn && "animate-fade-in motion-reduce:animate-none")}>
-            <MessageList
-              agentName={agentName}
-              agentId={agentId}
-              messages={messages}
-              modelChanges={modelChanges}
-              persistentRun={persistentRun}
-              error={error}
-              providerOutage={providerOutage}
-              replyNote={replyNote}
-              replyExtras={replyExtras}
-              transcriptEnd={transcriptEnd}
-              onSend={sendNow}
-              onApprove={onApprove}
-              onAnswer={onAnswer}
-            />
+            <FollowingContext.Provider value={following}>
+              <MessageList
+                agentName={agentName}
+                agentId={agentId}
+                messages={messages}
+                modelChanges={modelChanges}
+                persistentRun={persistentRun}
+                error={error}
+                providerOutage={providerOutage}
+                replyNote={replyNote}
+                replyExtras={replyExtras}
+                transcriptEnd={transcriptEnd}
+                onSend={sendNow}
+                onApprove={onApprove}
+                onAnswer={onAnswer}
+              />
+            </FollowingContext.Provider>
           </div>
         ) : creating ? (
           <div className="mx-auto w-full max-w-5xl px-4 pt-2 md:px-6">
@@ -816,6 +824,7 @@ function MessageBubble({
   }
 
   const isUser = message.role === "user";
+  const planned = !!message.plan?.length;
   // The agent looking up its own instructions (tool_search, skill_view…)
   // is left out of the trace and the status line alike.
   const shownCalls = (message.toolCalls ?? []).filter((c) => !isPlumbingTool(c.tool));
@@ -854,6 +863,9 @@ function MessageBubble({
     if (persistentRun) return "Working";
     const runningTasks = message.tasks?.filter((t) => t.status === "running").length ?? 0;
     if (runningTasks > 0) return `${runningTasks} investigation${runningTasks === 1 ? "" : "s"} running`;
+    // Beside a task list the open steps say what it is on, so this is the
+    // whole reply's clock.
+    if (planned) return "Working";
     if (message.lastEvent === "reasoning") return "Thinking";
     return runningPhrase(shownCalls) || "Working";
   })();
@@ -923,15 +935,18 @@ function MessageBubble({
     );
   }
 
-  const planned = !!message.plan?.length;
   const renderGroup = (group: SegmentGroup, i: number) => {
     if (group.kind === "trace") {
-      const rail = <TraceRail items={group.items} message={message} />;
-      if (!planned) return <Fragment key={`trace-${i}`}>{rail}</Fragment>;
-      // Beside a task list the steps fold as they end; what the agent is on
-      // right now is the status line's to say.
-      const over = settledItems(group.items, message);
-      return over.length > 0 && <FoldedWork key={`trace-${i}`} summary={workSummary(over)}>{rail}</FoldedWork>;
+      const first = group.items[0];
+      return (
+        <LiveWork
+          key={`trace-${first.kind === "thought" ? first.thought.id : first.calls[0].id}`}
+          items={group.items}
+          message={message}
+          planned={planned}
+          past={planned && group !== lastTrace}
+        />
+      );
     }
     const seg = group.segment;
     if (seg.kind === "approval") {
@@ -956,6 +971,7 @@ function MessageBubble({
     );
   };
   const groups = groupTrace(segments);
+  const lastTrace = groups.filter((g) => g.kind === "trace").at(-1);
   // Settled, the steps fold into one line above the answer; while the agent
   // works they stay open on the rail (reply-work.ts).
   const fold = message.streaming ? null : foldWork(groups);
@@ -1027,7 +1043,7 @@ function MessageBubble({
                 <StatusLine
                   text={statusWord}
                   since={workingWord ? (persistentRun?.startedAt ?? message.at) : undefined}
-                  quiet={persistentRun !== null && workingWord !== null}
+                  quiet={(persistentRun !== null || planned) && workingWord !== null}
                 />
                 {persistentRun && workingWord && (
                   <p role="status" className="text-[12px] leading-5 text-muted-foreground/80">
@@ -1464,24 +1480,93 @@ function DecisionButtons({
  * stack of cards. Live, it stands where the work happened; settled, it is
  * what FoldedWork opens onto.
  */
-function TraceRail({ items, message }: { items: TraceItem[]; message: ChatMessage }) {
+function TraceRail({
+  items,
+  message,
+  brief = false,
+  onHand,
+}: {
+  items: TraceItem[];
+  message: ChatMessage;
+  /** A long run of steps shows its latest calls, the rest behind a button. */
+  brief?: boolean;
+  /** The reader opened or closed something in here. */
+  onHand?: (open: boolean) => void;
+}) {
+  const [all, setAll] = useState(false);
   const latest = message.thoughts?.[message.thoughts.length - 1];
+  const { shown, hidden } = briefWork(items, brief && !all);
+  const firstTools = shown.find((seg) => seg.kind === "tools");
   return (
     <div className="flex flex-col py-0.5">
-      {items.map((seg, j) => {
-        const last = j === items.length - 1;
+      {shown.map((seg, j) => {
+        const last = j === shown.length - 1;
         if (seg.kind === "tools") {
-          return <ToolActivity key={`tools-${seg.calls[0].id}`} calls={seg.calls} last={last} />;
+          return (
+            <ToolActivity
+              key={`tools-${seg.calls[0].id}`}
+              calls={seg.calls}
+              hidden={hidden}
+              last={last}
+              onToggle={onHand}
+              onShowAll={
+                hidden.size > 0 && seg === firstTools
+                  ? () => {
+                      setAll(true);
+                      onHand?.(true);
+                    }
+                  : undefined
+              }
+            />
+          );
         }
         const live = !!message.streaming && message.lastEvent === "reasoning" && latest?.id === seg.thought.id;
-        return <ThoughtBlock key={seg.thought.id} thought={seg.thought} live={live} last={last} />;
+        return <ThoughtBlock key={seg.thought.id} thought={seg.thought} live={live} last={last} onToggle={onHand} />;
       })}
     </div>
   );
 }
 
+/** Whether the transcript is following the end right now. */
+const FollowingContext = createContext<() => boolean>(() => true);
+
 /**
- * A settled reply's steps as one line above its answer — "Worked for 42s ·
+ * One run of steps in a reply being written. Beside a task list only the
+ * latest run stays open; one the agent has moved on from folds to a line.
+ * It never folds with a call still running, when the reader opened something
+ * in it, or while they are scrolled up: that would move the words they are
+ * reading.
+ */
+function LiveWork({
+  items,
+  message,
+  planned,
+  past,
+}: {
+  items: TraceItem[];
+  message: ChatMessage;
+  planned: boolean;
+  past: boolean;
+}) {
+  const following = useContext(FollowingContext);
+  const [kept, setKept] = useState(false);
+  const [folded, setFolded] = useState(false);
+  const calls = items.flatMap((item) => (item.kind === "tools" ? item.calls : []));
+  const mayFold = past && !kept && !calls.some((c) => c.status === "running");
+  // On every update, not only when mayFold turns: a reader who was scrolled
+  // up then may be back at the end now.
+  useLayoutEffect(() => {
+    if (mayFold && !folded && following()) setFolded(true);
+  });
+  const rail = <TraceRail items={items} message={message} brief={planned} onHand={setKept} />;
+  if (!folded) return rail;
+  return (
+    <FoldedWork summary={calls.length > 0 ? `${workSummary(items)} · ${calls.length}` : workSummary(items)}>{rail}</FoldedWork>
+  );
+}
+
+/**
+ * Steps as one line; a settled reply's stand above its answer — "Worked for 42s ·
  * checked your email" — that opens onto the rail they streamed on. Scrolling
  * back read as a log, each answer under a dozen steps.
  */
@@ -1520,6 +1605,7 @@ function TraceBlock({
   titleStyle = "headline",
   count,
   last,
+  onToggle,
   children,
 }: {
   done: boolean;
@@ -1530,6 +1616,7 @@ function TraceBlock({
   titleStyle?: "headline" | "text";
   count?: number;
   last: boolean;
+  onToggle?: (open: boolean) => void;
   /** The detail to fold; none = the title row is the whole step. */
   children?: React.ReactNode;
 }) {
@@ -1568,7 +1655,10 @@ function TraceBlock({
         {foldable ? (
           <button
             type="button"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => {
+              setOpen(!open);
+              onToggle?.(!open);
+            }}
             aria-expanded={open}
             className="flex min-h-5 items-center gap-1.5 text-left text-[12.5px] leading-5 transition-colors hover:text-foreground"
           >
@@ -1595,7 +1685,17 @@ function TraceBlock({
  * text on the title row and nothing to fold. No fixed label: "Thought
  * process" over the model's own summary said nothing.
  */
-function ThoughtBlock({ thought, live, last }: { thought: Thought; live: boolean; last: boolean }) {
+function ThoughtBlock({
+  thought,
+  live,
+  last,
+  onToggle,
+}: {
+  thought: Thought;
+  live: boolean;
+  last: boolean;
+  onToggle?: (open: boolean) => void;
+}) {
   const { title, body } = splitThought(thought.text);
   return (
     <TraceBlock
@@ -1604,6 +1704,7 @@ function ThoughtBlock({ thought, live, last }: { thought: Thought; live: boolean
       title={title || (live ? "Thinking" : "Thought")}
       titleStyle={body || !title ? "headline" : "text"}
       last={last}
+      onToggle={onToggle}
     >
       {body ? (
         <div className="max-w-[72ch] text-[12.5px] leading-relaxed text-muted-foreground [&_p]:my-1 [&_strong]:font-medium [&_strong]:text-foreground/90">
@@ -1614,16 +1715,39 @@ function ThoughtBlock({ thought, live, last }: { thought: Thought; live: boolean
   );
 }
 
-function ToolActivity({ calls, last }: { calls: ToolCall[]; last: boolean }) {
+function ToolActivity({
+  calls,
+  hidden,
+  last,
+  onToggle,
+  onShowAll,
+}: {
+  calls: ToolCall[];
+  /** Ids of the calls that aren't shown. The title still counts them. */
+  hidden: Set<string>;
+  last: boolean;
+  onToggle?: (open: boolean) => void;
+  /** Set on the batch that carries the button for the hidden calls. */
+  onShowAll?: () => void;
+}) {
   const running = calls.some((c) => c.status === "running");
   // While a call runs the title says what it is doing for the customer
   // ("Checking your calendar"); settled, the same line in the past tense
   // is the receipt ("Checked your calendar").
   const title = running ? (runningPhrase(calls) ?? "Working on it") : donePhrase(calls);
   return (
-    <TraceBlock done={!running} tone="tool" title={title} count={calls.length} last={last}>
+    <TraceBlock done={!running} tone="tool" title={title} count={calls.length} last={last} onToggle={onToggle}>
       <div className="flex flex-col gap-1">
-        {calls.map((call) => (
+        {onShowAll && (
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="h-5 self-start text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Show {hidden.size} earlier calls
+          </button>
+        )}
+        {calls.filter((call) => !hidden.has(call.id)).map((call) => (
           <div key={call.id} className="flex h-5 items-center gap-2 text-[12px]">
             <span className="flex w-4 shrink-0 items-center justify-center">
               {isFeatureEnabled("toolCallIcons") ? (
