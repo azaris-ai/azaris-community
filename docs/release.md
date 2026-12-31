@@ -128,22 +128,21 @@ Keep signing credentials outside the checkout. Never use them on an unreviewed p
 
    ```sh
    cd apps/desktop
-   node update-manifest.cjs ARM64_REVIEW X64_REVIEW ../../mac-updates --staging 10
+   node update-manifest.cjs ARM64_REVIEW X64_REVIEW ../../mac-updates
    ```
 
-   It checks both bundles against their `source.json`, refuses builds from different commits, and writes the two ZIPs, their blockmaps and `latest-mac.yml`. It uploads nothing. `--staging` sets the percentage of Macs that get the update. Leave it out for everyone.
-5. Upload the ZIPs and blockmaps before `latest-mac.yml`. Verify each ZIP's SHA-512 against the manifest. Publish the manifest last with revalidation enabled, and never publish one that lists a single kind of Mac. Keep the previous files for existing installations. To stop a rollout, restore the previous manifest. Already updated machines need a higher, corrected version.
+   It checks both bundles against their `source.json`, refuses builds from different commits, and writes the two ZIPs, their blockmaps and `latest-mac.yml`. It uploads nothing.
+5. Upload the ZIPs and blockmaps before `latest-mac.yml`. Verify each ZIP's SHA-512 against the manifest. Publish the manifest last with revalidation enabled, and never publish one that lists a single kind of Mac. Keep the previous files for existing installations. To stop a release, restore the previous manifest. Already updated machines need a higher, corrected version.
 
 ### Nightly and regular Mac releases
 
-GitHub Actions can do all of the above for Macs. **Nightly** builds, signs, notarizes and publishes each merge to `main` for people who chose **Azaris → Get Nightly Updates**. **Release** gives a nightly build to everyone. It copies the files nightly users already run, so nothing is built twice.
+GitHub Actions can do all of the above for Macs. **Nightly** builds, signs, notarizes and publishes each merge to `main` for people who chose **Azaris → Get Nightly Updates**. **Release** gives everyone a nightly build that has proved itself.
 
-- **Versions.** A nightly takes `major.minor` from `apps/desktop/package.json` and the run number as its patch, for example `0.8.37`. Regular versions therefore skip numbers. To start a new series, raise `major.minor` in a pull request. Don’t rename or recreate `nightly.yml`, because the run number would start again at 1.
+- **Versions.** A regular release is `0.9.0`, then `0.9.1`. The nightly builds that lead up to it are `0.9.0-nightly.41`, `0.9.0-nightly.42` and so on, where the last number is the run of `nightly.yml`. After a release, the next nightly moves on to the following patch by itself. To start a new series, raise the version in `apps/desktop/package.json`, `package-lock.json` and `services/local/version.go` in a pull request, and run `python3 scripts/third_party.py --write`. Don’t rename or recreate `nightly.yml`, because the run number would start again at 1.
 - **Timing.** Building starts right after the merge, next to Community checks. Nothing is published unless those pass. Merges during a build share the next one. Changes to documentation alone don’t start one.
 - **No Mac free.** When GitHub has no Mac for a build or for the checks, **Retry without a Mac** runs that part again, up to twice. A build or check that ran and failed is not repeated.
-- **Releasing.** Run **Release** from the Actions page. It settles the version, shows it with its commit, and waits for a maintainer’s approval. Start with a small share of Macs, then run it again with the same version and a higher one.
+- **Releasing.** Run **Release** from the Actions page. Leave the box empty for the newest nightly, or name one. It builds that commit again as the regular version, because the version is part of what is signed. Then it waits for a maintainer’s approval. Both builds can be downloaded from the run and tried first, for three days. After approval every Mac with regular updates gets it.
 - **Stopping.** Set `NIGHTLY_RELEASES` to `false` to stop nightlies. To stop a regular release, put back the previous `latest-mac.yml`, which the run’s log shows. Macs that already updated need a higher version.
-- **First regular release.** The regular feed still has the hosted Azaris Desktop app. Releasing replaces it for every customer, so the run refuses unless that box is ticked. Finish the review above first, including the upgrade rehearsal.
 
 Set this up once, in this order:
 

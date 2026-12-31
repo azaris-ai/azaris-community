@@ -120,11 +120,14 @@ test('a workspace opens only once its server answers',async () => {
 })
 
 test('a newer version is newer by number',() => {
-  for (const [a,b] of [['0.7.0','0.6.11'],['0.6.12','0.6.11'],['1.0.0','0.9.9'],['0.6.11','']]) {
+  for (const [a,b] of [['0.7.0','0.6.11'],['0.6.12','0.6.11'],['1.0.0','0.9.9'],['0.6.11',''],
+    ['0.9.0-nightly.41','0.8.12'],['0.9.0-nightly.41','0.9.0-nightly.9'],['0.9.1-nightly.42','0.9.0'],['0.9.1','0.9.0-nightly.41']]) {
     assert.ok(newer(a,b),a+' '+b)
     assert.ok(!newer(b,a),b+' '+a)
   }
   assert.ok(!newer('0.6.11','0.6.11'))
+  // A checkout says 0.9.0 before that is out, so what it contains decides.
+  assert.ok(!newer('0.9.0','0.9.0-nightly.41') && !newer('0.9.0-nightly.41','0.9.0'))
 })
 
 test('opening a workspace signs in with a link from its own container',async () => {

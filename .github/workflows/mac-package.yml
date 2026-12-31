@@ -5,13 +5,14 @@ name: Mac package
 on:
   pull_request:
     paths:
+      - .github/workflows/mac-build.yml
       - .github/workflows/mac-package.yml
-      - .github/workflows/nightly.yml
       - apps/desktop/icons.mjs
       - apps/desktop/package-lock.json
       - apps/desktop/packaging.cjs
       - apps/desktop/prepare.mjs
       - apps/desktop/release-version.cjs
+      - apps/desktop/versions.cjs
 
 permissions:
   contents: read
@@ -37,7 +38,7 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - run: node apps/desktop/release-version.cjs 99999
+      - run: node apps/desktop/release-version.cjs 99.0.0-nightly.1
       - run: npm --prefix apps/web ci --ignore-scripts
       - run: npm --prefix apps/desktop ci --ignore-scripts
       - run: npm --prefix apps/web run build

@@ -111,6 +111,13 @@ func (c *counter) run(ctx context.Context) {
 	}
 }
 
+// countedVersion is what the message says: a nightly build counts as the
+// release it leads up to.
+func countedVersion(version string) string {
+	release, _, _ := strings.Cut(version, "-")
+	return release
+}
+
 // due is the message to send now, or false.
 func (c *counter) due() (countMessage, string, bool) {
 	c.mu.Lock()
@@ -123,7 +130,7 @@ func (c *counter) due() (countMessage, string, bool) {
 	if today <= c.saved.Last { // a clock set back doesn't count twice
 		return countMessage{}, "", false
 	}
-	m := countMessage{Version: version, System: c.system, App: c.app, Week: true, Month: true, New: c.saved.Last == ""}
+	m := countMessage{Version: countedVersion(version), System: c.system, App: c.app, Week: true, Month: true, New: c.saved.Last == ""}
 	if last, err := time.Parse(time.DateOnly, c.saved.Last); err == nil {
 		y, w := now.ISOWeek()
 		ly, lw := last.ISOWeek()

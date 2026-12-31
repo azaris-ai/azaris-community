@@ -20,71 +20,30 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  version:
     if: vars.NIGHTLY_RELEASES == 'true' && github.ref == 'refs/heads/main'
-    name: Build for ${{ matrix.arch }}
-    runs-on: ${{ matrix.arch == 'arm64' && (vars.MAC_ARM_RUNNER || 'macos-15') || (vars.MAC_INTEL_RUNNER || 'macos-15-intel') }}
-    timeout-minutes: 60
-    # Holds the signing keys. Only main can use it.
-    environment: signing
-    strategy:
-      matrix:
-        arch: [arm64, x64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.next.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: 1.26.10
-          cache: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           package-manager-cache: false
-      - name: Set the version
-        id: version
-        run: echo "version=$(node apps/desktop/release-version.cjs "$GITHUB_RUN_NUMBER")" >> "$GITHUB_OUTPUT"
-      - run: npm --prefix apps/web ci --ignore-scripts
-      - run: npm --prefix apps/desktop ci --ignore-scripts
-      - name: Unlock the signing certificate
-        env:
-          CERTIFICATE: ${{ secrets.MAC_CERTIFICATE }}
-          CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
-          NOTARY_KEY: ${{ secrets.APPLE_API_KEY }}
-        run: |
-          umask 077
-          keychain="$RUNNER_TEMP/signing.keychain-db"
-          password=$(openssl rand -hex 24)
-          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          printf '%s\n' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
-          security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 7200 "$keychain"
-          security unlock-keychain -p "$password" "$keychain"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign > /dev/null
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
-          security list-keychains -d user -s "$keychain" login.keychain-db
-          rm "$RUNNER_TEMP/certificate.p12"
-      - name: Build, sign and notarize
-        env:
-          CSC_NAME: ${{ secrets.MAC_PUBLISHER }}
-          APPLE_API_KEY: ${{ runner.temp }}/notary.p8
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          AZARIS_REPORTS_DSN: ${{ secrets.AZARIS_REPORTS_DSN }}
-        run: npm --prefix apps/desktop run package-release
-      - name: Remove the signing keys
-        if: always()
-        run: |
-          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
-          rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/notary.p8"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: review-${{ matrix.arch }}
-          path: apps/desktop/dist/release-mac-${{ matrix.arch }}-${{ steps.version.outputs.version }}/review
-          if-no-files-found: error
-          retention-days: 3
-          compression-level: 0
+      - id: next
+        run: node apps/desktop/feed.cjs next "$GITHUB_RUN_NUMBER" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/mac-build.yml
+    with:
+      commit: ${{ github.sha }}
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
 
   # The build doesn't wait for the checks of the same commit. Publishing does.
   checks:
